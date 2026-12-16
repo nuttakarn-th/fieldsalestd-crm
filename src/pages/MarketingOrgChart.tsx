@@ -122,7 +122,7 @@ const ROLES: Record<RoleKey, RoleData> = {
       { t: "เอกสารตั้งเบิก", d: "FB Ads 15/30 · LINE OA/Linode วันที่ 1 · รายปี Freepik, LINE ID, Adobe, CapCut", with: "Manager, บัญชี, HR" },
       { t: "Supplier สื่อ / โฆษณา / KOL", d: "ประสานงานและติดตามผู้ให้บริการ" },
       { t: "Paid Report", d: "ส่ง Manager ภายในวันอังคารต้นเดือน", with: "Manager" },
-      { t: "บริษัทในเครือ", d: "เพจ+การตลาด De Charme, Homsen, Lanna Village, Lanna Resort ตามที่ BDA ร้องขอ", with: "BDA" },
+      { t: "บริษัทในเครือ", d: "เพจ+การตลาด De Charme, Homsen, Valley Coffee, Lanna Resort ตามที่ BDA ร้องขอ", with: "BDA" },
     ],
     cadence: [
       { when: "ทุกวัน", items: "ดูผล/ปรับงบโฆษณา, ติดตามเพจบริษัทในเครือ" },
