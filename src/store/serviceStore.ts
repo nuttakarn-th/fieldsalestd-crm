@@ -305,8 +305,16 @@ export const useServices = create<ServiceState>()(
           return { ...t, periods };
         });
         set({ tours: newTours });
-        const updated = newTours.find((t) => t.id === tourId);
-        if (updated) sbUpdate("tours", tourId, { periods: updated.periods });
+        // แก้เฉพาะ period นี้ใน DB (RPC period_patch) — ไม่ส่ง periods ทั้งก้อน
+        // เดิมส่งทั้งก้อนจากข้อมูลบนเครื่อง ถ้าเครื่องค้างข้อมูลเก่า จะเขียนทับ period อื่น
+        // (เคสจริง: Period 3 ธ.ค. เซี่ยงไฮ้ที่ยกเลิกแล้ว ถูกคืนสถานะ 2 ครั้งจาก auto-archive)
+        if (SUPABASE_ENABLED && supabase) {
+          supabase.rpc("period_patch", {
+            p_tour_id: tourId,
+            p_period_id: periodId,
+            p_patch: { archived: true, archived_at: now, archived_by: archivedBy ?? "ระบบ" },
+          }).then(({ error }) => { if (error) console.warn("[archivePeriod]", error.message); });
+        }
       },
       restorePeriod: (tourId, periodId) => {
         const newTours = get().tours.map((t) => {
@@ -319,8 +327,13 @@ export const useServices = create<ServiceState>()(
           return { ...t, periods };
         });
         set({ tours: newTours });
-        const updated = newTours.find((t) => t.id === tourId);
-        if (updated) sbUpdate("tours", tourId, { periods: updated.periods });
+        if (SUPABASE_ENABLED && supabase) {
+          supabase.rpc("period_patch", {
+            p_tour_id: tourId,
+            p_period_id: periodId,
+            p_patch: { archived: false, archived_at: null, archived_by: null },
+          }).then(({ error }) => { if (error) console.warn("[restorePeriod]", error.message); });
+        }
       },
       deleteTour: (id) => {
         const tour = get().tours.find((x) => x.id === id);

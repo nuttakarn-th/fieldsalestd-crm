@@ -13,6 +13,9 @@ REM ── แจ้งเตือนกิจกรรม: แสดงเว�
 git add src/components/ActivityFeed.tsx
 git add src/components/OTANotificationBell.tsx
 
+REM ── archive/restore period แก้เฉพาะ period นั้น (กันข้อมูลเก่าเขียนทับ) ──
+git add src/store/serviceStore.ts
+
 REM ── รวม v409 เผื่อยังไม่ได้ push ──
 git add src/components/PeriodLastChange.tsx
 git add src/pages/AllService.tsx

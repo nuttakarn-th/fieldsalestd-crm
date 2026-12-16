@@ -42,7 +42,7 @@ const ROLES: Record<RoleKey, RoleConfig> = {
   vdo:  { label: "VDO Content Creator",
     light: { color: "#b91c1c", bg: "#fef2f2", border: "#fecaca" },
     dark:  { color: "#f87171", bg: "rgba(248,113,113,0.12)", border: "rgba(248,113,113,0.27)" } },
-  ob:   { label: "OB Team (Input)",
+  ob:   { label: "OB Team",
     light: { color: "#0f766e", bg: "#f0fdfa", border: "#99f6e4" },
     dark:  { color: "#2dd4bf", bg: "rgba(45,212,191,0.11)", border: "rgba(45,212,191,0.26)" } },
 };
@@ -53,13 +53,15 @@ function useRole(key: RoleKey, isDark: boolean) {
 }
 
 // ─── Tab config ───────────────────────────────────────────────────────────────
-type TabKey = "campaign" | "weekly" | "vdo" | "paid";
+type TabKey = "campaign" | "weekly" | "vdo" | "paid" | "live" | "billing";
 
 const TABS: { key: TabKey; label: string; color: string }[] = [
   { key: "campaign", label: "📣 Campaign / โปรโมชั่น", color: "#9333ea" },
   { key: "weekly",   label: "📅 คอนเทนต์รายสัปดาห์",  color: "#16a34a" },
   { key: "vdo",      label: "🎬 VDO Production",        color: "#dc2626" },
   { key: "paid",     label: "🎯 Paid Ads",              color: "#2563eb" },
+  { key: "live",     label: "🔴 ไลฟ์สดแคมเปญ",          color: "#e11d48" },
+  { key: "billing",  label: "🧾 ตั้งเบิก",               color: "#0f766e" },
 ];
 
 // ─── Flow step types ──────────────────────────────────────────────────────────
@@ -88,10 +90,10 @@ const FLOWS: Record<TabKey, Flow> = {
       { t:"step", role:"mgr",  n:1,  title:"กำหนดเป้าหมายและ KPI", detail:"วัตถุประสงค์ Campaign (Awareness/Lead/Booking), งบประมาณรวม, ช่องทาง และ Deadline ทุกขั้นตอน" },
       { t:"step", role:"exec", n:2,  title:"วิจัยตลาด + คิด Campaign Concept", detail:"วิเคราะห์คู่แข่ง, กำหนด Target Audience, คิด Big Idea พร้อมเสนองบ Paid Ads และ KOL" },
       { t:"step", role:"exec", n:3,  title:"นำเสนอ Campaign Concept ต่อ Manager", detail:"Deck สรุป: Concept, ช่องทาง, Timeline, งบ Paid และ Expected Result" },
-      { t:"dec",  q:"Manager อนุมัติ Concept?", yes:"ผ่าน → จัด Kick-off Meeting", no:"ไม่ผ่าน → Exec ปรับ Concept ใหม่" },
+      { t:"dec",  q:"Manager อนุมัติ Concept?", yes:"ผ่าน → จัด Kick-off Meeting", no:"ไม่ผ่าน → Exec ปรับ Concept ใหม่ (ถ้า Exec กับ CM เห็นต่าง Manager ตัดสินภายใน 1 วันทำการ)" },
       { t:"phase", label:"PHASE 2 — Planning & Brief" },
       { t:"meet", n:4, title:"Kick-off Meeting", pp:["mgr","exec","cm","vdo"], detail:"Exec อธิบาย Concept + แจก Role + กำหนด Deadline รายชิ้น + ตกลง Tone & Manner และ Key Message ร่วมกัน" },
-      { t:"step", role:"cm",   n:5,  title:"วาง Content Calendar + เขียน Caption ทุกโพสต์", detail:"กำหนดวันที่, หัวข้อ, Platform, Format ใน Google Sheets และเขียน Copy/แคปชันครบทุกชิ้นก่อนส่ง Brief" },
+      { t:"step", role:"cm",   n:5,  title:"วาง Content Calendar + เขียน Caption ทุกโพสต์", detail:"กำหนดวันที่, หัวข้อ, Platform, Format ใน Lark และเขียน Copy/แคปชันครบทุกชิ้นก่อนส่ง Brief", note:"ราคา โปรแกรม ที่นั่ง ยืนยันกับแผนกเจ้าของข้อมูลโดยตรง (OB, แผนกรถ, แผนกตั๋ว) — Exec ยืนยันเฉพาะ Theme และแคมเปญ" },
       { t:"step", role:"cm",   n:6,  title:"ส่ง Brief แยกให้ Graphic Designer + VDO Creator", detail:"Graphic: Spec ขนาด + ข้อความในภาพ + Reference + Deadline | VDO: Hook 3 วิ + Key Message + CTA + ความยาว + Deadline" },
       { t:"phase", label:"PHASE 3 — Production (ทำงานขนานกัน)" },
       { t:"parallel", items:[
@@ -128,12 +130,13 @@ const FLOWS: Record<TabKey, Flow> = {
     steps: [
       { t:"phase", label:"INPUT — รับ Brief (เกิดได้ทุกวัน)" },
       { t:"parallel", items:[
-        { role:"ob", title:"Brief ปกติ (ทุกวันจันทร์)",  detail:"OB แจ้งโปรแกรม/ทัวร์ประจำสัปดาห์ล่วงหน้า — Content Marketing วางแผนตาม Calendar ปกติ", note:"📌 ล่วงหน้า ≥ 3 วัน" },
+        { role:"ob", title:"Brief ปกติ (ทุกวันจันทร์)",  detail:"OB แจ้งโปรแกรม/ทัวร์ประจำสัปดาห์ล่วงหน้า — CM ติดตามทัวร์ใน CRM และวาง Content Pillar ล่วงหน้า 1 เดือน", note:"📌 ล่วงหน้า ≥ 3 วัน · ยืนยันข้อมูลในกลุ่ม LINE OB" },
         { role:"ob", title:"Brief ด่วน (ทุกวัน)",         detail:"OB แจ้งโปรโมชั่น/ทัวร์ใหม่แบบกระทันหัน — Content Marketing จัดคิว Graphic ทันที ตามความเร่งด่วน", note:"⚡ งานด่วน: ส่ง Brief ให้ Graphic ภายในวันเดียวกัน" },
+        { role:"cm", title:"แผนกรถ / แผนกตั๋ว / มาสคอต", detail:"แผนกรถและตั๋ว แผนกละ 1-2 ชิ้น/สัปดาห์ เช็กข้อมูลกับแผนกก่อนโพสต์ + มาสคอตสแตนดี้ตาม Brief (ENFP)", note:"เดือนแรก: โฟกัสทัวร์รายวัน + QC ก่อน" },
       ]},
       { t:"phase", label:"PLANNING — Content Marketing จัดลำดับงาน" },
       { t:"step", role:"cm",   n:1, title:"รับ Brief + จัดลำดับความเร่งด่วน", detail:"ประเมินทุก Brief ที่ได้รับในวันนั้น จัดลำดับ: งานด่วน (ต้องโพสต์วันนี้/พรุ่งนี้) → งานปกติ (วางใน Calendar ล่วงหน้า) แล้วอัปเดต Calendar ทันที" },
-      { t:"step", role:"cm",   n:2, title:"เขียน Caption / Copy + ส่ง Graphic Brief ทันที", detail:"เขียนแคปชันพร้อมกับวาง Brief ให้ Graphic ในวันเดียวกัน ระบุ Deadline ตามความเร่งด่วนของแต่ละชิ้น" },
+      { t:"step", role:"cm",   n:2, title:"เขียน Caption / Copy + ลง Brief ใน Lark", detail:"รับ Brief โพสต์ผ่าน LINE / MS Forms แล้วลงตารางใน Lark พร้อม Deadline ตามความเร่งด่วน เขียนแคปชันในวันเดียวกัน", note:"ใบงานทั่วไปของแผนกอื่น (ไม่ใช่โพสต์) เข้า MS Forms ไปที่ GD โดยตรง — CM สุ่มตรวจ" },
       { t:"phase", label:"PRODUCTION — Graphic Designer (วันต่อวัน)" },
       { t:"step", role:"gd",   n:3, title:"รับ Brief + ยืนยัน Deadline", detail:"ตรวจสอบว่าข้อมูลครบก่อนเริ่ม ถ้าไม่ครบต้องถามทันที ห้ามเดา แล้วยืนยัน Deadline กลับ Content Marketing" },
       { t:"step", role:"gd",   n:4, title:"ออกแบบ + Self QC → ส่ง Draft ให้ Content Marketing", detail:"งานด่วน: เสร็จภายใน 2 ชม. | งานปกติ: เสร็จภายในวัน — Self QC ราคา, วันที่, ตัวสะกด, โลโก้ก่อนส่งทุกครั้ง", note:"Graphic Designer ไม่ตั้งโพสต์ — ส่ง Final File ให้ Content Marketing เท่านั้น" },
@@ -142,7 +145,7 @@ const FLOWS: Record<TabKey, Flow> = {
       { t:"phase", label:"PUBLISH" },
       { t:"step", role:"cm",   n:6, title:"ตั้งเวลาโพสต์ Static / ภาพนิ่ง ทุก Platform", detail:"Schedule บน Meta Business Suite / LINE OA ตาม Prime Time — งานด่วนโพสต์ทันที งานปกติตั้งเวลาล่วงหน้า" },
       { t:"phase", label:"MONITOR" },
-      { t:"step", role:"cm",   n:7, title:"ติดตาม Engagement + บันทึก Top Post", detail:"Reach, Engagement, Comment 24–48 ชม. หลัง Publish บันทึก Insight นำไปปรับ Brief ชิ้นถัดไป" },
+      { t:"step", role:"cm",   n:7, title:"Monitor + ตอบคอมเมนต์ + บันทึก Top Post", detail:"Reach, Engagement 24–48 ชม. ตอบคอมเมนต์กิจกรรมทั่วไป บันทึก Performance Log รายสัปดาห์", note:"ลูกค้าถามเรื่องทัวร์ → ส่งต่อ OB ทันที" },
       { t:"step", role:"exec", n:8, title:"Boost โพสต์ที่ Organic ดี (ถ้ามีงบ)", detail:"แจ้ง Content Marketing ก่อนทุกครั้ง" },
       { t:"phase", label:"วันอังคารต้นเดือน — Report" },
       REPORT_STEP,
@@ -154,7 +157,7 @@ const FLOWS: Record<TabKey, Flow> = {
     desc:  "Content Marketing จัด Slot วัน VDO ใน Calendar ไว้ก่อน — VDO Creator รับ Brief พร้อมกับ Content Marketing แล้วกรอก Concept/หัวข้อลงในช่องที่เตรียมไว้",
     steps: [
       { t:"phase", label:"PHASE 1 — Content Marketing จัด Slot ใน Calendar" },
-      { t:"step", role:"cm",   n:1,  title:"จัด Content Calendar — กำหนด Slot VDO ประจำเดือน", detail:"วางวัน/เวลาที่จะ Publish VDO แต่ละคลิปใน Google Sheet / Notion Calendar — เตรียม Slot ไว้ให้ VDO Creator กรอก Concept เพิ่มเติม" },
+      { t:"step", role:"cm",   n:1,  title:"จัด Content Calendar — กำหนด Slot VDO ประจำเดือน", detail:"วางวัน/เวลาที่จะ Publish VDO แต่ละคลิปใน Content Calendar (Lark) — เตรียม Slot ไว้ให้ VDO Creator กรอก Concept เพิ่มเติม" },
       { t:"phase", label:"PHASE 2 — Exec ส่ง Brief / VDO Creator คิด Concept" },
       { t:"step", role:"exec", n:2,  title:"ส่ง Theme & Concept ประจำเดือน ให้ทั้ง 2 ตำแหน่งพร้อมกัน", detail:"ระบุทิศทาง Content เดือนนี้, จุดขายที่ต้องสื่อสาร, กลุ่มเป้าหมาย และ Platform หลัก" },
       { t:"vdoinput" },
@@ -180,7 +183,7 @@ const FLOWS: Record<TabKey, Flow> = {
       { t:"phase", label:"PHASE 8 — Publish & Monitor" },
       { t:"step", role:"vdo", n:13,  title:"Upload VDO ทุก Platform + Caption + Hashtag", detail:"TikTok, FB Reels, IG Reels, YouTube Shorts — VDO Creator รับผิดชอบ Upload และ Publish ตาม Slot ที่ลงใน Calendar" },
       { t:"step", role:"exec", n:14, title:"Boost คลิปที่ Organic View ดี (ถ้ามีงบ)", detail:"แจ้ง Content Marketing ก่อนทุกครั้ง" },
-      { t:"step", role:"vdo", n:15,  title:"ติดตาม Performance + ตอบ Comment", detail:"View, Watch Time, Completion Rate 24–48 ชม. ตอบ Comment สร้าง Engagement บันทึก Insight" },
+      { t:"step", role:"vdo", n:15,  title:"ติดตาม Performance + ดูแล TikTok 2 บัญชี", detail:"View, Watch Time, Completion Rate 24–48 ชม. ตอบคอมเมนต์ standardtour + officestandard ส่งต่อลูกค้าให้ผู้รับผิดชอบบริการ" },
       { t:"phase", label:"วันอังคารต้นเดือน — Report" },
       REPORT_STEP,
       { t:"step", role:"mgr", n:16,  title:"Manager รับ Report ทั้ง 3 ส่วน + ให้ Feedback", detail:"เทียบ KPI ที่ตั้งไว้ ให้ Feedback ปรับทิศทาง VDO เดือนถัดไป" },
@@ -210,6 +213,51 @@ const FLOWS: Record<TabKey, Flow> = {
       { t:"phase", label:"วันอังคารต้นเดือน — Report" },
       REPORT_STEP,
       { t:"step", role:"mgr", n:10, title:"Manager รับ Report ทั้ง 3 ส่วน + อนุมัติแผนเดือนถัดไป", detail:"เทียบ KPI ให้ Feedback และอนุมัติงบ + Campaign Plan เดือนถัดไป" },
+    ],
+  },
+  live: {
+    title: "🔴 ไลฟ์สดแคมเปญ (ทุกเทศกาล)",
+    desc:  "Marketing Executive เป็นเจ้าของไลฟ์สด เฉลี่ยเดือนละ 1 ครั้งตามเทศกาล — โปรโมชันประสานกับ OB, CM ดูแลสื่อหน้างาน, VDO ดูแลหน้าจอ, GD ทำแบนเนอร์และกรอบธีม",
+    steps: [
+      { t:"phase", label:"วางแผน (ล่วงหน้าก่อนเทศกาล)" },
+      { t:"step", role:"exec", n:1, title:"วางแผนไลฟ์ + เลือกเทศกาล", detail:"กำหนดวันไลฟ์ หัวข้อ โปรแกรมที่จะขาย และเป้าหมาย (ยอดจอง / Lead)" },
+      { t:"step", role:"ob",   n:2, title:"ยืนยันโปรโมชัน ราคา และที่นั่ง", detail:"Exec ประสาน OB — ราคา โปรแกรม ที่นั่ง ยืนยันกับ OB โดยตรงเท่านั้น", note:"Exec ยืนยันเฉพาะ Theme และแคมเปญ" },
+      { t:"step", role:"mgr",  n:3, title:"Manager อนุมัติแผนไลฟ์ + งบ", detail:"งบโปรโมทไลฟ์ (ถ้ามี) และ Concept" },
+      { t:"phase", label:"เตรียมงาน" },
+      { t:"step", role:"exec", n:4, title:"ส่ง Brief ไลฟ์ให้ Content Marketing", detail:"หัวข้อ ไทม์ไลน์ โปรโมชัน สคริปต์ช่วงสำคัญ ของรางวัล/กิจกรรม" },
+      { t:"parallel", items:[
+        { role:"cm",  title:"สื่อหน้างาน + โพสต์โปรโมทไลฟ์", detail:"โพสต์นัดไลฟ์ล่วงหน้า แคปชัน เตรียมคำตอบ FAQ" },
+        { role:"gd",  title:"แบนเนอร์ ป้าย กรอบธีมไลฟ์",      detail:"ทำตาม Brief ของ CM — Self QC ราคา วันที่ โลโก้" },
+        { role:"vdo", title:"Setup อุปกรณ์ + หน้าจอ",           detail:"กล้อง ไมค์ ไฟ ซอฟต์แวร์ไลฟ์ ทดสอบก่อนวันจริง" },
+      ]},
+      { t:"phase", label:"วันไลฟ์" },
+      { t:"parallel", items:[
+        { role:"exec", title:"นำไลฟ์",                 detail:"ดำเนินรายการ แจ้งโปรโมชัน ปิดการขาย" },
+        { role:"vdo",  title:"ควบคุมหน้าจอ + Monitor", detail:"สลับภาพ กราฟิก ดูคุณภาพสัญญาณตลอดไลฟ์" },
+        { role:"cm",   title:"สื่อหน้างาน + ส่งลิงก์",   detail:"ส่งลิงก์ไลฟ์ลง Open Chat และกลุ่ม OB MKT ตอบคอมเมนต์ทั่วไป ถามทัวร์ส่งต่อ OB" },
+      ]},
+      { t:"phase", label:"หลังไลฟ์" },
+      { t:"step", role:"ob",   n:5, title:"OB รับ Lead / ยอดจองจากไลฟ์", detail:"บันทึก Lead ใน CRM ระบุช่องทางว่ามาจากไลฟ์" },
+      { t:"step", role:"exec", n:6, title:"สรุปผลไลฟ์", detail:"ยอดผู้ชม คอมเมนต์ Lead ยอดจอง ใส่ในรายงานต้นเดือน" },
+      { t:"step", role:"mgr",  n:7, title:"Manager รับสรุป + ให้ Feedback", detail:"นำไปปรับไลฟ์เทศกาลถัดไป" },
+    ],
+  },
+  billing: {
+    title: "🧾 เอกสารตั้งเบิก",
+    desc:  "Marketing Executive ตรวจยอด รวบรวมหลักฐาน และตั้งเบิกตามรอบ → Manager เซ็น → ส่งบัญชี (พี่ก๊อ) — หากภาระงานโฆษณาไม่พอ ย้ายงานตั้งเบิกไปบัญชี/ธุรการ โดย Exec ตรวจยอดอย่างเดียว",
+    steps: [
+      { t:"phase", label:"รอบตั้งเบิก" },
+      { t:"parallel", items:[
+        { role:"exec", title:"วันที่ 1",       detail:"LINE OA Pro, OA Chat Package, Linode", note:"ขอใบแจ้งหนี้ Linode จากคุณวี" },
+        { role:"exec", title:"วันที่ 15 และ 30", detail:"Facebook Ads" },
+        { role:"exec", title:"รายปี",          detail:"Freepik 2 ก.พ. · LINE Premium ID 1 มิ.ย. · Adobe CC 4 ก.ย. · CapCut Pro 27 ก.ย." },
+      ]},
+      { t:"phase", label:"ขั้นตอน" },
+      { t:"step", role:"exec", n:1, title:"ตรวจยอดบัตรบริษัท", detail:"เทียบยอดที่ตัดบัตรกับใบเสร็จ / ใบแจ้งหนี้ของแต่ละบริการ" },
+      { t:"step", role:"exec", n:2, title:"รวบรวมหลักฐาน + จัดทำเอกสารตั้งเบิก", detail:"ใบเสร็จ ใบแจ้งหนี้ — ขอกระดาษเอกสารจาก HR" },
+      { t:"step", role:"mgr",  n:3, title:"Manager เซ็นอนุมัติ", detail:"ตรวจยอดและเซ็นก่อนส่งบัญชี" },
+      { t:"dec",  q:"เอกสารครบและยอดตรง?", yes:"ครบ → ส่งบัญชี", no:"ไม่ครบ → Exec ขอหลักฐานเพิ่มแล้วส่งใหม่" },
+      { t:"step", role:"exec", n:4, title:"ส่งบัญชี (พี่ก๊อ) + ติดตาม", detail:"บันทึกวันส่ง ติดตามจนบัญชีรับเรื่อง" },
     ],
   },
 };

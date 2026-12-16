@@ -77,7 +77,12 @@ interface RoleData {
   desc: string;
   tags: string[];
   reportsTo?: string;
-  duties: string[];
+  /** งานที่รับผิดชอบ: ชื่องาน · รายละเอียด · ทำร่วมกับ (อ้างอิงเอกสารแยกตำแหน่ง ธ.ค. 2569) */
+  duties: { t: string; d?: string; with?: string }[];
+  /** ภาระงานตามรอบ */
+  cadence: { when: string; items: string }[];
+  /** ความรู้พื้นฐานที่ต้องมี */
+  skills: string[];
   kpis: string[];
   extras?: { label: string; items: string[] }[];
 }
@@ -86,75 +91,119 @@ const ROLES: Record<RoleKey, RoleData> = {
   mgr: {
     key: "mgr", emoji: "👑",
     title: "Marketing Manager", subtitle: "ผู้จัดการฝ่ายการตลาด", badge: "Head",
-    desc: "กำหนดทิศทางการตลาดทั้งหมด ตั้ง KPI อนุมัติแผน Campaign งบ Paid Ads และ KOL ดูแลคุณภาพในภาพรวม",
-    tags: ["กลยุทธ์ Marketing", "อนุมัติงบ", "KPI Management"],
+    desc: "กำกับกลยุทธ์ งบ และการอนุมัติของทีม เป็นผู้ตัดสินเมื่อเกิดความเห็นต่าง",
+    tags: ["กลยุทธ์ & KPI", "อนุมัติงบ", "ตัดสินใจ"],
     duties: [
-      "วางแผนกลยุทธ์รายเดือน / รายไตรมาส",
-      "อนุมัติ Campaign Concept, งบ Paid Ads, การลงนาม KOL ทุกราย",
-      "Final Approve Hero Content และ Key Visual สำคัญ",
-      "รับ Report จาก 3 ตำแหน่ง ภายในวันอังคารต้นเดือน",
+      { t: "กลยุทธ์และ KPI", d: "วางกลยุทธ์รายเดือน/ไตรมาส ตั้ง KPI ให้ทีม", with: "ทุกตำแหน่ง" },
+      { t: "อนุมัติงานสำคัญ", d: "Campaign Concept, งบ Paid Ads, ลงนาม KOL, Hero Content, Key Visual", with: "Exec, CM" },
+      { t: "รับรายงานรายเดือน", d: "จาก 3 ตำแหน่ง ภายในวันอังคารต้นเดือน", with: "Exec, CM, VDO" },
+      { t: "เอกสารตั้งเบิก", d: "เซ็นอนุมัติก่อนส่งบัญชี", with: "Exec, บัญชี, HR" },
+      { t: "ตัดสินเมื่อเห็นต่าง", d: "Exec กับ CM ตกลงกันไม่ได้ ตัดสินภายใน 1 วันทำการ", with: "Exec, CM" },
     ],
+    cadence: [
+      { when: "รายเดือน", items: "กลยุทธ์+KPI, รับรายงาน (อังคารต้นเดือน), อนุมัติ Concept+งบ Paid, เซ็นตั้งเบิก (1, 15, 30)" },
+      { when: "ตามที่มีงาน", items: "อนุมัติ KOL/Hero Content, ตัดสินเมื่อเห็นต่าง, งาน On Hand" },
+    ],
+    skills: ["อ่านรายงาน Meta + ตัวเลข Paid (ROAS, CPL)", "ตั้ง KPI และประเมินผลทีม", "กระบวนการอนุมัติตั้งเบิกและงบ", "ลิขสิทธิ์และงานกับผู้ผลิตภายนอก"],
     kpis: ["Revenue Growth", "Campaign ROI", "Team Productivity"],
   },
   exec: {
     key: "exec", emoji: "🎯",
-    title: "Marketing Executive", subtitle: "มือขวาเชิงรุก", badge: "Paid",
-    desc: "บริหาร Paid Ads ทุก Platform วางแผน Campaign คิด Concept และดูแล KOL / Influencer",
-    tags: ["Digital Ads", "Campaign", "KOL"],
+    title: "Marketing Executive", subtitle: "Paid · Campaign · ตั้งเบิก", badge: "Paid",
+    desc: "ดูแลโฆษณา แคมเปญ KOL และงานตั้งเบิก สนับสนุน OTA นำไลฟ์สดแคมเปญ และดูแลการตลาดบริษัทในเครือ",
+    tags: ["Digital Ads", "Campaign & Live", "ตั้งเบิก", "บริษัทในเครือ"],
     reportsTo: "Marketing Manager",
     duties: [
-      "บริหาร Media Buying (Meta / TikTok / LINE / Google)",
-      "คิดและนำเสนอ Campaign Concept ต่อ Manager",
-      "ประสานงาน และคิด Campaign ร่วมกับบริษัทในเครือ",
-      "ส่ง Theme & Concept ให้ CM + VDO พร้อมกันทุกต้นเดือน",
-      "ติดตามและเจรจา KOL เบื้องต้น (Manager ลงนาม)",
-      "ปรับ Budget / ปิด Ad Set แบบ Real-time",
+      { t: "Media Buying", d: "Meta, TikTok, LINE, Google ปรับงบ/ปิด Ad Set เรียลไทม์ Boost ชิ้นที่ผลดี", with: "CM (ขอ Ad Creative)" },
+      { t: "Campaign Concept", d: "เสนอ Manager แล้วส่ง Theme ให้ CM + VDO พร้อมกันทุกต้นเดือน", with: "Manager" },
+      { t: "KOL / Influencer", d: "ติดตามและเจรจาเบื้องต้น", with: "Manager (ลงนาม)" },
+      { t: "ไลฟ์สดแคมเปญ (ทุกเทศกาล)", d: "เฉลี่ยเดือนละ 1 ครั้ง ประสานโปรฯ กับ OB ส่ง Brief และนำไลฟ์", with: "CM, VDO, GD, OB" },
+      { t: "สนับสนุน OTA", d: "เข้าประชุม OTA ทุกพฤหัส 15.00 น.", with: "CM" },
+      { t: "เอกสารตั้งเบิก", d: "FB Ads 15/30 · LINE OA/Linode วันที่ 1 · รายปี Freepik, LINE ID, Adobe, CapCut", with: "Manager, บัญชี, HR" },
+      { t: "Supplier สื่อ / โฆษณา / KOL", d: "ประสานงานและติดตามผู้ให้บริการ" },
+      { t: "Paid Report", d: "ส่ง Manager ภายในวันอังคารต้นเดือน", with: "Manager" },
+      { t: "บริษัทในเครือ", d: "เพจ+การตลาด De Charme, Homsen, Lanna Village, Lanna Resort ตามที่ BDA ร้องขอ", with: "BDA" },
     ],
+    cadence: [
+      { when: "ทุกวัน", items: "ดูผล/ปรับงบโฆษณา, ติดตามเพจบริษัทในเครือ" },
+      { when: "รายสัปดาห์", items: "ประชุมการตลาด (อ. 10.00), 3 แผนก (พ. 15.00), OTA (พฤ. 15.00), ติดตาม KOL" },
+      { when: "รายเดือน", items: "Theme & Concept (ต้นเดือน), Paid Report, ตั้งเบิก 1/15/30, วางแผนไลฟ์สด" },
+      { when: "ตามที่มีงาน", items: "ตั้งเบิกรายปี, ประสาน BDA, งาน On Hand" },
+    ],
+    skills: ["Meta / TikTok / LINE / Google Ads + ROAS, CPL", "เจรจาและทำงานกับ KOL", "ขั้นตอนตั้งเบิก (บัตร ใบเสร็จ ใบแจ้งหนี้)", "ยืนยันแค่ Theme/แคมเปญ ราคา-โปรแกรม-ที่นั่ง เช็กกับแผนกเจ้าของ"],
     kpis: ["ROAS", "Cost per Lead", "Campaign Success Rate"],
   },
   cm: {
     key: "cm", emoji: "✍️",
-    title: "Content Marketing", subtitle: "Hub กลาง Creative", badge: "Hub",
-    desc: "Gatekeeper ชิ้นงานทั้งหมด วาง Calendar กระจาย Brief ให้ทีม ตรวจ QC และตั้งโพสต์ภาพนิ่ง",
-    tags: ["Content Calendar", "QC Gate", "Copywriting"],
+    title: "Content Marketing", subtitle: "Hub กลาง · ด่านตรวจชิ้นงาน", badge: "Hub",
+    desc: "ถืองานคอนเทนต์และการตรวจชิ้นงานก่อนเผยแพร่ ส่ง Brief ให้ GD และ VDO และติดตามงานตาม Calendar",
+    tags: ["Content Calendar", "QC Gate", "Copywriting", "Monitor"],
     reportsTo: "Marketing Manager",
     duties: [
-      "รับ Theme จาก Exec → วาง Slot VDO + Static Post ใน Calendar",
-      "เขียน Caption / Copy ทุกชิ้น ทุก Platform",
-      "ส่ง Brief ให้ Graphic Designer ตาม Calendar",
-      "ตรวจ Concept ที่ VDO Creator กรอกมาว่าตรงทิศทางมั้ย",
-      "QC ทุกชิ้นก่อน Publish — ตั้งโพสต์ Static เอง",
+      { t: "Content Calendar", d: "ออกแบบ Theme กับ Exec แล้ววาง Slot วิดีโอและภาพนิ่ง", with: "Exec, VDO" },
+      { t: "Caption และตั้งโพสต์", d: "ทุกชิ้น FB, IG, LINE OA ตั้งโพสต์ภาพนิ่งเอง", with: "GD, VDO" },
+      { t: "LinkedIn", d: "แคปชันไทย+อังกฤษ น้ำเสียงมืออาชีพ", with: "BD" },
+      { t: "Monitor", d: "ดู Engage ตอบคอมเมนต์ทั่วไป ถามทัวร์ส่งต่อ OB" },
+      { t: "ทัวร์รายวัน + สรุปทริปรายเดือน", d: "ติดตามทัวร์ใน CRM วาง Pillar ล่วงหน้า 1 เดือน ยืนยันข้อมูลในกลุ่ม LINE OB", with: "GD, OB" },
+      { t: "แผนกรถ / แผนกตั๋ว", d: "แผนกละ 1-2 ชิ้น/สัปดาห์ เช็กข้อมูลก่อนโพสต์", with: "GD, VDO, แผนกรถ/ตั๋ว" },
+      { t: "มาสคอตสแตนดี้", d: "คอนเทนต์ตาม Brief (ตัวตน ENFP)", with: "GD, VDO" },
+      { t: "Brief กราฟิก", d: "รับ Brief โพสต์ผ่าน LINE/MS Forms ลงตาราง Lark พร้อม Deadline ตรวจเทียบ Brief", with: "GD" },
+      { t: "QC + Monthly Report", d: "QC ทุกชิ้นก่อน Publish ตรวจ Concept VDO ทำรายงานคอนเทนต์", with: "VDO, Exec" },
+      { t: "สนับสนุน OTA + ไลฟ์สด", d: "ตาราง Content ให้ OTA ส่งลิงก์ไลฟ์ลง Open Chat / กลุ่ม OB MKT", with: "Exec, Manager" },
+      { t: "ไฟล์ + ผู้ผลิตภายนอก", d: "โครงสร้างโฟลเดอร์ ตรวจเดือนละครั้ง ประสานช่างภาพ", with: "ทุกคน" },
     ],
+    cadence: [
+      { when: "ทุกวัน", items: "คอนเทนต์ทัวร์, QC, ตั้งโพสต์, ตรวจใบงานกราฟิก" },
+      { when: "รายสัปดาห์", items: "คอนเทนต์รถ/ตั๋ว, Performance Log, มาสคอต + LinkedIn" },
+      { when: "รายเดือน", items: "Content Calendar, สรุปทริป, Monthly Report, ตรวจโฟลเดอร์" },
+      { when: "ตามที่มีงาน", items: "สนับสนุนไลฟ์สด, Copy ให้ OTA, งาน On Hand" },
+    ],
+    skills: ["แคปชันไทยตาม Brand Voice + อังกฤษพื้นฐาน", "Content Calendar + Meta Business Suite", "เขียน Brief และตรวจงานเทียบ Brief", "QC ราคา วันที่ สะกด CI", "อ่าน Insights ทำรายงาน", "Lark, Outlook, MS Forms, Canva"],
     kpis: ["Accuracy 100%", "First-pass QC", "Engagement Growth"],
+    extras: [{ label: "เดือนแรก", items: ["โฟกัสคอนเทนต์ทัวร์รายวัน + QC ก่อน แล้วเพิ่มมาสคอตและ LinkedIn"] }],
   },
   gd: {
     key: "gd", emoji: "🎨",
     title: "Graphic Designer", subtitle: "ออกแบบสื่อกราฟิก", badge: "Design",
-    desc: "ออกแบบสื่อภาพนิ่งทุกชิ้น (Online & Offline) ส่ง Final File ให้ CM — CM เป็นผู้ตั้งโพสต์เอง",
+    desc: "ออกแบบสื่อออนไลน์และออฟไลน์ ตรวจงานตัวเองก่อนส่ง และส่งไฟล์ Final ให้ Content Marketing",
     tags: ["Static Graphic", "Brand CI", "Online + Offline"],
     reportsTo: "Content Marketing",
     duties: [
-      "ออกแบบ Banner, Campaign Ads, LINE OA, Thumbnail",
-      "สื่อ Offline: ใบโปรแกรมทัวร์, Roll-up, Brochure",
-      "Self QC ราคา / วันที่ / โลโก้ก่อนส่งทุกครั้ง",
-      "ส่ง Final File ให้ CM — ไม่ตั้งโพสต์เอง",
+      { t: "สื่อออนไลน์", d: "Banner, Campaign Ads, LINE OA, Thumbnail, สื่อไลฟ์สดแคมเปญ", with: "CM, Exec" },
+      { t: "สื่อออฟไลน์", d: "ใบโปรแกรมทัวร์, Roll-up, สิ่งพิมพ์อื่น", with: "CM, แผนกที่ขอ" },
+      { t: "ตรวจงานตัวเอง", d: "ราคา วันที่ โลโก้ ก่อนส่งทุกครั้ง" },
+      { t: "ส่งไฟล์ Final", d: "ส่งให้ CM (ไม่ตั้งโพสต์เอง)", with: "CM" },
+      { t: "ใบงานทั่วไปของแผนก", d: "รับจาก MS Forms โดยตรง กำหนด Deadline ส่งคืนผู้ขอ", with: "CM (สุ่มตรวจ)" },
     ],
+    cadence: [
+      { when: "ทุกวัน", items: "งานตาม Brief ของ CM, ใบงานจาก MS Forms" },
+      { when: "รายสัปดาห์", items: "โพสต์ทัวร์ รถ ตั๋ว มาสคอต ตาม Calendar" },
+      { when: "ตามที่มีงาน", items: "สื่อไลฟ์สด, สิ่งพิมพ์, งาน On Hand" },
+    ],
+    skills: ["Photoshop, Illustrator, Canva, AI Tools", "งานพิมพ์ (ตัดตก, CMYK)", "CI บริษัท + ขนาดภาพแต่ละ Platform", "Lark, MS Forms"],
     kpis: ["Turnaround Time", "Accuracy", "Brand Consistency"],
   },
   vdo: {
     key: "vdo", emoji: "🎬",
-    title: "VDO Content Creator", subtitle: "ผลิตสื่อวิดีโอ", badge: "Video",
-    desc: "ผลิต VDO ครบวงจร คิด Story เองจาก Theme ที่ Exec ส่ง กรอก Concept ลง Calendar ถ่าย ตัดต่อ Upload เอง",
-    tags: ["Short-form VDO", "Story Ideation"],
+    title: "VDO Content Creator", subtitle: "ผลิตสื่อวิดีโอ · TikTok", badge: "Video",
+    desc: "คิดไอเดีย ถ่ายทำ ตัดต่อ อัปโหลดทุก Platform เอง และดูแล TikTok ทั้ง 2 บัญชี",
+    tags: ["Short-form VDO", "Story Ideation", "TikTok 2 บัญชี"],
     reportsTo: "Content Marketing",
     duties: [
-      "รับ Theme จาก Exec → คิด Story / ไอเดียคลิปเอง",
-      "กรอก Concept ลงใน Slot Calendar ที่ CM จัดไว้",
-      "เขียน Script + วาง Storyboard → ส่ง CM ตรวจ",
-      "ออกกองถ่าย → ตัดต่อ + Subtitle + Thumbnail",
-      "Upload ทุก Platform (TikTok / FB / IG / YouTube) เอง",
-      "ติดตาม View / Watch Time และตอบ Comment",
+      { t: "ไอเดียและ Concept", d: "รับ Theme จาก Exec กรอก Concept ลง Slot ที่ CM จัดไว้", with: "Exec, CM" },
+      { t: "Script + Storyboard", d: "เขียนแล้วส่ง CM ตรวจ", with: "CM" },
+      { t: "ถ่ายทำ + ตัดต่อ", d: "Subtitle, Thumbnail, Setup อุปกรณ์+Monitor ระหว่างไลฟ์สด" },
+      { t: "อัปโหลดทุก Platform", d: "TikTok, FB, IG, YouTube", with: "CM (Slot + Caption)" },
+      { t: "TikTok 2 บัญชี", d: "standardtour + officestandard อัปโหลด ตอบคอมเมนต์ ส่งต่อลูกค้า", with: "CM, ผู้รับผิดชอบบริการ" },
+      { t: "ติดตามผล", d: "วิว Watch Time ส่งตัวเลขวิดีโอเข้ารายงาน", with: "CM, Manager" },
     ],
+    cadence: [
+      { when: "ทุกวัน", items: "ตอบคอมเมนต์, อัปโหลดตาม Calendar" },
+      { when: "รายสัปดาห์", items: "ถ่ายทำ+ตัดต่อตาม Slot, ส่ง Script/Storyboard" },
+      { when: "รายเดือน", items: "ส่งตัวเลขวิดีโอ (อังคารต้นเดือน)" },
+      { when: "ตามที่มีงาน", items: "งาน On Hand" },
+    ],
+    skills: ["Script + Storyboard", "CapCut Pro / Premiere + Subtitle + Thumbnail", "สเปกวิดีโอแต่ละ Platform", "อ่านยอดวิว + Watch Time", "อุปกรณ์ไลฟ์สด"],
     kpis: ["Views/เดือน", "Completion Rate", "Follower Growth"],
     extras: [{
       label: "Video Pillars",
@@ -298,11 +347,45 @@ function RoleCard({
               หน้าที่หลัก
             </div>
             {d.duties.map((item, i) => (
-              <div key={i} style={{ display: "flex", gap: 5, fontSize: 10, color: textSub, lineHeight: 1.45, marginBottom: 3 }}>
-                <span style={{ color: accent, opacity: 0.45, flexShrink: 0, marginTop: 1 }}>•</span>
-                {item}
+              <div key={i} style={{ display: "flex", gap: 5, fontSize: 10, color: textSub, lineHeight: 1.45, marginBottom: 5 }}>
+                <span style={{ color: accent, opacity: 0.55, flexShrink: 0, marginTop: 1 }}>•</span>
+                <div>
+                  <span style={{ fontWeight: 700, color: isDark ? "rgba(255,255,255,0.85)" : "#374151" }}>{item.t}</span>
+                  {item.d && <span>: {item.d}</span>}
+                  {item.with && (
+                    <span style={{
+                      display: "inline-block", marginLeft: 4, fontSize: 8.5, fontWeight: 700,
+                      padding: "0 6px", borderRadius: 10, background: tagBg, color: accent,
+                    }}>ร่วมกับ {item.with}</span>
+                  )}
+                </div>
               </div>
             ))}
+
+            {/* Cadence */}
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontSize: 8.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".5px", color: textSub, marginBottom: 4 }}>
+                ภาระงานตามรอบ
+              </div>
+              {d.cadence.map((c) => (
+                <div key={c.when} style={{ display: "flex", gap: 6, fontSize: 10, color: textSub, lineHeight: 1.45, marginBottom: 3 }}>
+                  <span style={{ flexShrink: 0, width: 62, fontWeight: 700, color: accent }}>{c.when}</span>
+                  <span>{c.items}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Skills */}
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontSize: 8.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".5px", color: textSub, marginBottom: 4 }}>
+                ความรู้พื้นฐานที่ต้องมี
+              </div>
+              {d.skills.map((s, i) => (
+                <div key={i} style={{ display: "flex", gap: 5, fontSize: 10, color: textSub, lineHeight: 1.45, marginBottom: 2 }}>
+                  <span style={{ color: accent, opacity: 0.45, flexShrink: 0 }}>✓</span>{s}
+                </div>
+              ))}
+            </div>
 
             {/* Extras */}
             {d.extras?.map(ext => (
@@ -358,10 +441,21 @@ function CollabSection({ isDark }: { isDark: boolean }) {
   const textSub  = isDark ? "rgba(255,255,255,0.5)"   : "#6b7280";
 
   const items = [
-    { rk: "mgr"  as RoleKey, title: "Manager → ทีม",              body: "กำหนด KPI / อนุมัติแผน Campaign + งบ + KOL / Final Approve งานสำคัญ / รับ Report ต้นเดือน" },
-    { rk: "exec" as RoleKey, title: "Exec → CM + VDO (พร้อมกัน)", body: "ส่ง Theme & Concept ให้ทั้ง 2 ตำแหน่งพร้อมกัน / ขอ Ad Creative ผ่าน CM / Boost โพสต์ที่ดี" },
-    { rk: "cm"   as RoleKey, title: "CM → GD / VDO",              body: "ส่ง Brief + Deadline / จัด Slot Calendar / QC ทุกชิ้น / ตรวจ Concept VDO / ตั้งโพสต์ Static" },
-    { rk: "vdo"  as RoleKey, title: "VDO → CM Calendar",          body: "กรอก Story Concept / หัวข้อคลิปใน Slot ที่ CM จัดไว้ → CM ตรวจทิศทาง → เริ่ม Pre-Production" },
+    { rk: "mgr"  as RoleKey, title: "Manager → ทีม",              body: "กำหนด KPI / อนุมัติ Concept + งบ + KOL / เซ็นตั้งเบิก / ตัดสินเมื่อ Exec กับ CM เห็นต่าง ภายใน 1 วันทำการ" },
+    { rk: "exec" as RoleKey, title: "Exec → CM + VDO (พร้อมกัน)", body: "ส่ง Theme & Concept ต้นเดือน / ขอ Ad Creative ผ่าน CM / นำไลฟ์สดแคมเปญ / สนับสนุน OTA + บริษัทในเครือ" },
+    { rk: "cm"   as RoleKey, title: "CM → GD / VDO",              body: "ส่ง Brief ผ่าน Lark + Deadline / จัด Slot Calendar / QC ทุกชิ้น / ตั้งโพสต์ภาพนิ่ง / Monitor คอมเมนต์" },
+    { rk: "gd"   as RoleKey, title: "GD ← MS Forms (แผนกอื่น)",   body: "ใบงานทั่วไปของแผนกรับจาก MS Forms โดยตรง / งานโพสต์รับ Brief จาก CM / ส่ง Final ให้ CM" },
+    { rk: "vdo"  as RoleKey, title: "VDO → CM Calendar",          body: "กรอก Concept ใน Slot ที่ CM จัดไว้ → CM ตรวจ → ผลิต → อัปโหลดเอง + ดูแล TikTok 2 บัญชี" },
+  ];
+
+  // ข้อตกลงที่ยืนยันแล้ว (เอกสารแยกตำแหน่ง ธ.ค. 2569)
+  const rules = [
+    "ใครถือข้อมูลหรือผลลัพธ์ของงาน คนนั้นเป็นเจ้าของงาน",
+    "งานเงิน สัญญา สิทธิ์บริษัท อยู่กับผู้มีอำนาจอนุมัติหรือผู้คุมงบ",
+    "Content Marketing เป็นด่านตรวจชิ้นงานก่อนเผยแพร่",
+    "ข้อมูลโปรแกรม ราคา ที่นั่ง ยืนยันกับแผนกเจ้าของข้อมูลโดยตรง (OB, แผนกรถ, แผนกตั๋ว)",
+    "ทุกตำแหน่งต้องมีสิทธิ์ Lark และกลุ่ม LINE \"ดิจิทัลเปาะแปะ\" (ที่เกี่ยวข้อง: SharePoint, CRM)",
+    "งานโปรเจกต์ครั้งเดียว ต้องมีเจ้าของและวันปิดงานชัดเจน",
   ];
 
   return (
@@ -404,6 +498,13 @@ function CollabSection({ isDark }: { isDark: boolean }) {
             </div>
           );
         })}
+        {items.length % 2 === 1 && <div style={{ background: cardBg }} />}
+      </div>
+      <div style={{ padding: "12px 18px", borderTop: `1px solid ${border}` }}>
+        <div style={{ fontSize: 11, fontWeight: 800, color: textMain, marginBottom: 6 }}>📌 หลักแบ่งงาน + ข้อตกลง</div>
+        {rules.map((r, i) => (
+          <div key={i} style={{ fontSize: 10.5, color: textSub, lineHeight: 1.6 }}>• {r}</div>
+        ))}
       </div>
     </div>
   );
@@ -576,7 +677,7 @@ export default function MarketingOrgChart() {
 
           {/* ── Footer ── */}
           <div style={{ textAlign: "center", fontSize: 10, color: textSub, marginTop: 20, opacity: 0.7 }}>
-            Standard Tour — Marketing Org Chart &nbsp;|&nbsp; อ้างอิง SOP ทุกตำแหน่ง (MKT-V2.0)
+            Standard Tour — Marketing Org Chart &nbsp;|&nbsp; อ้างอิงเอกสารงานแยกตำแหน่ง ธ.ค. 2569
           </div>
 
         </div>
