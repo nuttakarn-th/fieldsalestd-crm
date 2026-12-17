@@ -18,18 +18,25 @@ import { useOTAStore } from "@/store/otaStore";
 import { useCurrentUser } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 
-type SOStatus = "not_started" | "pending" | "confirm";
+type SOStatus = "not_started" | "pending" | "confirm" | "received";
 
 const STATUS: Record<SOStatus, { th: string; en: string; cls: string; dot: string }> = {
   not_started: { th: "ยังไม่เริ่ม",   en: "Not Started", cls: "bg-gray-100 text-gray-700 border-gray-200 dark:bg-white/10 dark:text-gray-300 dark:border-white/10", dot: "bg-gray-400" },
   pending:     { th: "รอตรวจ",       en: "Pending",     cls: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30", dot: "bg-amber-500" },
-  confirm:     { th: "ส่งบัญชีแล้ว", en: "Confirm",     cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30", dot: "bg-emerald-500" },
+  confirm:     { th: "ส่งบัญชีแล้ว", en: "Confirm",     cls: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30", dot: "bg-blue-500" },
+  received:    { th: "บัญชีรับแล้ว", en: "Received",    cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30", dot: "bg-emerald-500" },
 };
-const ORDER: SOStatus[] = ["not_started", "pending", "confirm"];
+const ORDER: SOStatus[] = ["not_started", "pending", "confirm", "received"];
 const NEXT: Record<SOStatus, { to: SOStatus; label: string } | null> = {
-  not_started: { to: "pending", label: "ส่งตรวจ" },
-  pending:     { to: "confirm", label: "เซ็นแล้ว · ส่งบัญชี" },
-  confirm:     null,
+  not_started: { to: "pending",  label: "ส่งตรวจ" },
+  pending:     { to: "confirm",  label: "เซ็นแล้ว · ส่งบัญชี" },
+  confirm:     { to: "received", label: "รับเรื่องแล้ว" },
+  received:    null,
+};
+/** ข้อความเมื่อรอคนอื่นทำขั้นถัดไป */
+const WAIT: Partial<Record<SOStatus, string>> = {
+  pending: "🔒 รอ Nanthaphak เซ็นอนุมัติ",
+  confirm: "⏳ รอบัญชีรับเรื่อง",
 };
 
 interface SORow { group_number: string; status: SOStatus; note: string | null; updated_by: string | null; updated_at: string }
@@ -64,9 +71,25 @@ export default function OTASO() {
       if (data?.length) setApprovers(data.map((r) => (r as { user_id: string }).user_id));
     });
   }, []);
+  const [receivers, setReceivers] = useState<string[]>(["std-028"]);
+  useEffect(() => {
+    supabase?.from("ota_so_receivers").select("user_id").then(({ data }) => {
+      if (data?.length) setReceivers(data.map((r) => (r as { user_id: string }).user_id));
+    });
+  }, []);
   const canConfirm = !!currentUser && approvers.includes(currentUser.user_id);
-  /** เปลี่ยนเป็น/ออกจาก confirm ได้เฉพาะน้องจิง */
-  const allowed = (from: SOStatus, to: SOStatus) => canConfirm || (from !== "confirm" && to !== "confirm");
+  const canReceive = !!currentUser && receivers.includes(currentUser.user_id);
+  /** สิทธิ์เปลี่ยนสถานะ — ตรงกับ DB trigger ota_so_guard_confirm */
+  const allowed = (from: SOStatus, to: SOStatus) => {
+    if (from === to) return true;
+    // ฝ่ายบัญชี: จัดการได้เฉพาะ SO ที่ส่งมาถึงบัญชีแล้ว (รับเรื่อง / ตีกลับ)
+    if (currentUser?.role === "Accounting" && from !== "confirm" && from !== "received") return false;
+    if (to === "received") return from === "confirm" && canReceive;
+    if (from === "received") return canReceive;
+    if (to === "confirm") return canConfirm;
+    if (from === "confirm") return canConfirm || (canReceive && to === "pending");
+    return true;
+  };
 
   const [month, setMonth] = useState(() => ym(new Date()));
   const [query, setQuery] = useState("");
@@ -116,7 +139,7 @@ export default function OTASO() {
   const statusOf = (g: string): SOStatus => soMap[g]?.status ?? "not_started";
 
   const counts = useMemo(() => {
-    const c: Record<SOStatus, number> = { not_started: 0, pending: 0, confirm: 0 };
+    const c: Record<SOStatus, number> = { not_started: 0, pending: 0, confirm: 0, received: 0 };
     groups.forEach((g) => { c[statusOf(g.group)]++; });
     return c;
   }, [groups, soMap]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -133,7 +156,7 @@ export default function OTASO() {
   async function setStatus(groupList: string[], to: SOStatus) {
     if (guardWrite() || !supabase || groupList.length === 0) return;
     if (groupList.some((g) => !allowed(statusOf(g), to))) {
-      toast.error('เฉพาะน้องจิงเท่านั้นที่เปลี่ยนสถานะ "ส่งบัญชีแล้ว" ได้');
+      toast.error("คุณไม่มีสิทธิ์เปลี่ยนสถานะนี้ (ส่งบัญชี = Nanthaphak · รับเรื่อง/ตีกลับ = ฝ่ายบัญชี)");
       return;
     }
     setSaving(true);
@@ -141,10 +164,25 @@ export default function OTASO() {
     const rows = groupList.map((g) => ({ group_number: g, status: to, note: soMap[g]?.note ?? null, updated_by: actor, updated_at: now }));
     const { error } = await supabase.from("ota_so_status").upsert(rows, { onConflict: "group_number" });
     setSaving(false);
-    if (error) { toast.error(error.message.replace(/^SO_CONFIRM_\w+:\s*/, "")); return; }
+    if (error) { toast.error(error.message.replace(/^SO_\w+:\s*/, "")); return; }
     setSoMap((m) => { const n = { ...m }; rows.forEach((r) => { n[r.group_number] = r as SORow; }); return n; });
     setSelected(new Set());
     toast.success(`${groupList.length} Group → ${STATUS[to].th} (${STATUS[to].en})`);
+  }
+
+  /** บัญชีตีกลับ: confirm → pending พร้อมเหตุผล (บันทึกในหมายเหตุ + ประวัติ) */
+  async function rejectToPending(g: string) {
+    if (guardWrite() || !supabase) return;
+    const reason = window.prompt(`ตีกลับ ${g} ให้ทีม OTA แก้ไข\nระบุเหตุผล (เช่น เอกสารไม่ครบ, ยอดไม่ตรง):`);
+    if (reason === null) return;
+    if (!reason.trim()) { toast.error("กรุณาระบุเหตุผลการตีกลับ"); return; }
+    setSaving(true);
+    const row = { group_number: g, status: "pending" as SOStatus, note: `↩ บัญชีตีกลับ: ${reason.trim()}`, updated_by: actor, updated_at: new Date().toISOString() };
+    const { error } = await supabase.from("ota_so_status").upsert(row, { onConflict: "group_number" });
+    setSaving(false);
+    if (error) { toast.error(error.message.replace(/^SO_\w+:\s*/, "")); return; }
+    setSoMap((m) => ({ ...m, [g]: row as SORow }));
+    toast.success(`ตีกลับ ${g} → รอตรวจ แล้ว`);
   }
 
   async function saveNote(g: string, note: string) {
@@ -182,7 +220,7 @@ export default function OTASO() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2"><FileCheck2 className="w-6 h-6 text-purple-600" /> SO Tracking</h1>
           <p className="text-sm text-muted-foreground">
-            ติดตามการส่ง SO รายรหัส Group: <b>OTA ทำ</b> ➜ <b>น้องจิงเซ็นชื่อ</b> ➜ <b>ส่งบัญชี</b>
+            ติดตามการส่ง SO รายรหัส Group: <b>OTA ทำ</b> ➜ <b>Nanthaphak เซ็นอนุมัติ</b> ➜ <b>ส่งบัญชี</b> ➜ <b>บัญชีรับเรื่อง</b>
           </p>
         </div>
         <div className="flex items-center gap-1 bg-card border rounded-lg px-1 py-1">
@@ -193,7 +231,7 @@ export default function OTASO() {
       </div>
 
       {/* Status summary / filter */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
         {(["all", ...ORDER] as const).map((k) => (
           <button key={k} onClick={() => setFilter(k)}
             className={cn("text-left rounded-xl border px-4 py-3 transition-colors",
@@ -214,7 +252,7 @@ export default function OTASO() {
         {selected.size > 0 && (
           <div className="flex items-center gap-2 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg px-3 py-1.5">
             <span className="text-sm font-medium">เลือก {selected.size} Group</span>
-            {ORDER.filter((s) => canConfirm || s !== "confirm").map((s) => (
+            {ORDER.filter((s) => (s !== "confirm" || canConfirm) && (s !== "received" || canReceive)).map((s) => (
               <button key={s} disabled={saving} onClick={() => setStatus([...selected], s)}
                 className={cn("text-xs px-2 py-1 rounded-md border font-semibold disabled:opacity-50", STATUS[s].cls)}>
                 → {STATUS[s].th}
@@ -266,8 +304,8 @@ export default function OTASO() {
                   <td className="px-3 py-2.5 text-center text-xs" title={g.orders.join(", ")}>{g.orders.length} / {g.pax}</td>
                   <td className="px-3 py-2.5 text-right text-xs tabular-nums">{g.revenue.toLocaleString()}</td>
                   <td className="px-3 py-2.5">
-                    <select value={st} disabled={isReadOnly || saving || (st === "confirm" && !canConfirm)}
-                      title={st === "confirm" && !canConfirm ? "เฉพาะน้องจิงเปลี่ยนได้" : undefined}
+                    <select value={st} disabled={isReadOnly || saving || ORDER.every((s) => s === st || !allowed(st, s))}
+                      title={ORDER.every((s) => s === st || !allowed(st, s)) ? "คุณไม่มีสิทธิ์เปลี่ยนสถานะนี้" : undefined}
                       onChange={(e) => setStatus([g.group], e.target.value as SOStatus)}
                       className={cn("text-xs font-semibold rounded-full border px-2 py-1 cursor-pointer focus:outline-none disabled:cursor-not-allowed", STATUS[st].cls)}>
                       {ORDER.map((s) => (
@@ -299,8 +337,15 @@ export default function OTASO() {
                           {next.label} <ArrowRight className="w-3 h-3" />
                         </button>
                       )}
-                      {next && !isReadOnly && !allowed(st, next.to) && (
-                        <span className="text-[11px] text-muted-foreground px-2" title='เฉพาะ Nanthaphak กด "ส่งบัญชี" ได้'>🔒 รอ Nanthaphak เซ็นอนุมัติ</span>
+                      {next && !isReadOnly && !allowed(st, next.to) && WAIT[st] && (
+                        <span className="text-[11px] text-muted-foreground px-2">{WAIT[st]}</span>
+                      )}
+                      {st === "confirm" && canReceive && !isReadOnly && (
+                        <button disabled={saving} onClick={() => rejectToPending(g.group)}
+                          title="เอกสารไม่ครบ — ส่งกลับให้ทีม OTA แก้"
+                          className="text-xs font-semibold px-2.5 py-1 rounded-md border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:hover:bg-red-500/10 disabled:opacity-50">
+                          ตีกลับ
+                        </button>
                       )}
                       <button onClick={() => openHistory(g.group)} title="ประวัติการเปลี่ยนสถานะ"
                         className="p-1.5 rounded-md hover:bg-muted text-muted-foreground"><History className="w-4 h-4" /></button>

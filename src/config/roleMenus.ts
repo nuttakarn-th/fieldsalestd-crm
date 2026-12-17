@@ -422,6 +422,7 @@ const accountingMenu: RoleMenu = {
         { title: "Quotation/Invoice", url: "/app/quotation", icon: FileText },
         { title: "Payment / Invoice", url: "/app/payment", icon: Receipt },
         { title: "Financial Report", url: "/app/financial-report", icon: BarChart3 },
+        { title: "OTA SO Tracking", url: "/ota/so", icon: ClipboardList },
       ],
     },
   ],

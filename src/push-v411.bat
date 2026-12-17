@@ -11,6 +11,7 @@ git add src/pages/MarketingOrgChart.tsx
 REM ── OTA: หน้า SO Tracking ──
 git add src/pages/ota/OTASO.tsx
 git add src/pages/ota/OTALayout.tsx
+git add src/config/roleMenus.ts
 git add src/App.tsx
 
 REM ── รวม v410 เผื่อยังไม่ได้ push ──

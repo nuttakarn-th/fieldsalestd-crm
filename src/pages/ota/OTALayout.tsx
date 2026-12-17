@@ -68,12 +68,21 @@ export default function OTALayout() {
   const [moreOpen,  setMoreOpen]    = useState(false);
 
   // ── Role guard ────────────────────────────────────────────────────────────
-  const allowed = ["OTA", "OTA Viewer", "Marketing", "Marketing Manager", "Admin"];
+  const allowed = ["OTA", "OTA Viewer", "Marketing", "Marketing Manager", "Admin", "Accounting"];
   if (currentUser && !allowed.includes(currentUser.role)) {
     navigate("/app", { replace: true });
     return null;
   }
+  // ฝ่ายบัญชี: เข้าได้เฉพาะหน้า SO Tracking
+  const isAccounting = currentUser?.role === "Accounting";
+  if (isAccounting && location.pathname !== "/ota/so") {
+    navigate("/ota/so", { replace: true });
+    return null;
+  }
   const isOTAViewer = currentUser?.role === "OTA Viewer";
+  const SO_ITEM = NAV_ITEMS.find((i) => i.to === "/ota/so")!;
+  const vis = (items: NavItem[], primary = false) =>
+    isAccounting ? (primary ? [SO_ITEM] : []) : items;
 
   return (
     <div className="flex h-screen bg-background text-foreground overflow-hidden">
@@ -113,7 +122,7 @@ export default function OTALayout() {
 
         {/* Nav */}
         <nav className="flex-1 py-4 space-y-1 px-2">
-          {NAV_ITEMS.map((item) => {
+          {vis(NAV_ITEMS, true).map((item) => {
             const active = location.pathname.startsWith(item.to);
             const Icon = item.icon;
             const btn = (
@@ -142,7 +151,7 @@ export default function OTALayout() {
 
         {/* Extra nav items (Content Calendar etc.) — คั่นด้วย divider */}
         <div className="border-t border-white/10 px-2 pt-2 pb-1 space-y-1">
-          {EXTRA_NAV_ITEMS.map((item) => {
+          {vis(EXTRA_NAV_ITEMS).map((item) => {
             const active = location.pathname.startsWith(item.to);
             const Icon = item.icon;
             const btn = (
@@ -242,7 +251,7 @@ export default function OTALayout() {
               </button>
             </div>
             <div className="grid grid-cols-4 gap-2">
-              {SECONDARY_NAV.map((item) => {
+              {vis(SECONDARY_NAV).map((item) => {
                 const active = location.pathname.startsWith(item.to);
                 const Icon   = item.icon;
                 return (
@@ -279,7 +288,7 @@ export default function OTALayout() {
 
       {/* Primary tab bar */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-[#1e1b4b] border-t border-white/10 flex safe-area-inset-bottom">
-        {PRIMARY_NAV.map((item) => {
+        {vis(PRIMARY_NAV, true).map((item) => {
           const active = location.pathname.startsWith(item.to);
           const Icon   = item.icon;
           return (
