@@ -175,7 +175,7 @@ export default function OTALayout() {
         {/* User + back */}
         <div className="border-t border-white/10 px-2 py-3 space-y-1">
           {/* กลับ Home — แสดงเฉพาะ Role ที่ไม่ใช่ OTA และไม่ใช่ OTA Viewer */}
-          {currentUser?.role !== "OTA" && currentUser?.role !== "OTA Viewer" && (
+          {currentUser?.role !== "OTA" && currentUser?.role !== "OTA Viewer" && !isAccounting && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -266,7 +266,7 @@ export default function OTALayout() {
                 );
               })}
               {/* กลับ Home — เฉพาะ non-OTA roles และ non-OTA Viewer */}
-              {currentUser?.role !== "OTA" && currentUser?.role !== "OTA Viewer" && (
+              {currentUser?.role !== "OTA" && currentUser?.role !== "OTA Viewer" && !isAccounting && (
                 <button
                   onClick={() => { setMoreOpen(false); navigate(isAccounting ? "/app" : "/marketing"); }}
                   className="flex flex-col items-center gap-1.5 px-2 py-3 rounded-xl text-[11px] font-medium bg-white/5 text-white/60 hover:bg-white/10 hover:text-white transition-colors"
