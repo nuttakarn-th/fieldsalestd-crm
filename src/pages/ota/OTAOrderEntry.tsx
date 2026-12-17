@@ -276,7 +276,7 @@ function MultiSelectDropdown({
 export default function OTAOrderEntry() {
   const { orders, packages, platformConfigs, addOrder, updateOrder, deleteOrder, importOrders, clearAllOrders, clearOrdersByMonth, deduplicateOrders, getPackageByCode, highlightedOrderId, setHighlightedOrderId } = useOTAStore();
   const currentUser = useCurrentUser();
-  const isReadOnly = currentUser?.role === "OTA Viewer";
+  const isReadOnly = currentUser?.role === "OTA Viewer" || currentUser?.role === "Accounting";
   const guardWrite = () => { if (isReadOnly) { toast.error("👁 View Only — ไม่สามารถบันทึกได้"); return true; } return false; };
   const importRef = useRef<HTMLInputElement>(null);
 

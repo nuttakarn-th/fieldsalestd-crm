@@ -5,6 +5,8 @@
 
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useOTAStore, OTAGroupCost } from "@/store/otaStore";
+import { useCurrentUser } from "@/store/authStore";
+import { toast } from "sonner";
 import {
   TrendingUp, TrendingDown, ChevronDown, ChevronUp,
   Users, DollarSign, BarChart2, Package,
@@ -235,6 +237,9 @@ export default function OTAPnL() {
   const groupCosts          = useOTAStore((s) => s.groupCosts);
   const upsertGroupCost     = useOTAStore((s) => s.upsertGroupCost);
   const loadGroupCostsByMonth = useOTAStore((s) => s.loadGroupCostsByMonth);
+  const currentUser = useCurrentUser();
+  const isReadOnly = currentUser?.role === "OTA Viewer" || currentUser?.role === "Accounting";
+  const guardWrite = () => { if (isReadOnly) { toast.error("👁 View Only — ไม่สามารถบันทึกได้"); return true; } return false; };
 
   const [month, setMonth] = useState(getCurrentYM());
   const monthOptions = useMemo(() => buildMonthOptions(), []);
@@ -272,6 +277,7 @@ export default function OTAPnL() {
   // Save all cost fields for a row at once
   const saveAllCosts = useCallback(
     (groupCode: string, draft: DraftCosts) => {
+      if (guardWrite()) return;
       const existing = groupCosts.find(
         (c) => c.group_code === groupCode && c.month === month
       ) ?? { group_code: groupCode, month, attraction: 0, meals: 0, car: 0,
@@ -286,11 +292,12 @@ export default function OTAPnL() {
         other_fee:  draft["other_fee"]  ?? 0,
       } as Omit<OTAGroupCost, "id" | "created_at">);
     },
-    [groupCosts, month, upsertGroupCost]
+    [groupCosts, month, upsertGroupCost] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // Desktop: start editing a row
   const startEdit = (row: typeof rows[number]) => {
+    if (guardWrite()) return;
     const d: DraftCosts = {};
     COST_FIELDS.forEach((f) => { d[f.key as string] = row.cost[f.key] as number; });
     setDraftCosts(d);

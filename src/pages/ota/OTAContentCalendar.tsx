@@ -543,7 +543,7 @@ type Tab="pillar"|"platform";
 export default function OTAContentCalendar(){
   const today=new Date();
   const currentUser = useCurrentUser();
-  const isReadOnly = currentUser?.role === "OTA Viewer";
+  const isReadOnly = currentUser?.role === "OTA Viewer" || currentUser?.role === "Accounting";
   const [year,setYear]   = useState(today.getFullYear());
   const [month,setMonth] = useState(today.getMonth()+1);
 

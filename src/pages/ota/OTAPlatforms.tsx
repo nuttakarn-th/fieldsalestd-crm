@@ -38,7 +38,7 @@ export default function OTAPlatforms() {
   const [customPlatform, setCustomPlatform] = useState(false);
   const [sheetCfg, setSheetCfg] = useState<OTAPlatformConfig | null>(null);
   const currentUser = useCurrentUser();
-  const isReadOnly = currentUser?.role === "OTA Viewer";
+  const isReadOnly = currentUser?.role === "OTA Viewer" || currentUser?.role === "Accounting";
   const guardWrite = () => { if (isReadOnly) { toast.error("👁 View Only — ไม่สามารถบันทึกได้"); return true; } return false; };
 
   const inputCls = "w-full px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500";

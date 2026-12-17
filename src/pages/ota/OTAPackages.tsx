@@ -34,7 +34,7 @@ export default function OTAPackages() {
   const { packages, platformConfigs, addPackage, updatePackage, deletePackage, getPackageByCode } = useOTAStore();
   const currentUser = useCurrentUser();
   const actor = currentUser?.full_name ?? "ระบบ";
-  const isReadOnly = currentUser?.role === "OTA Viewer";
+  const isReadOnly = currentUser?.role === "OTA Viewer" || currentUser?.role === "Accounting";
   const guardWrite = () => { if (isReadOnly) { toast.error("👁 View Only — ไม่สามารถบันทึกได้"); return true; } return false; };
   const importRef = useRef<HTMLInputElement>(null);
 

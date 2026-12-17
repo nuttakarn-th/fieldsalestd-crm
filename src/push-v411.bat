@@ -13,6 +13,11 @@ git add src/pages/ota/OTASO.tsx
 git add src/pages/ota/OTALayout.tsx
 git add src/config/roleMenus.ts
 git add src/components/RouteGuard.tsx
+git add src/pages/ota/OTAPnL.tsx
+git add src/pages/ota/OTAContentCalendar.tsx
+git add src/pages/ota/OTAPackages.tsx
+git add src/pages/ota/OTAPlatforms.tsx
+git add src/pages/ota/OTAVehicles.tsx
 git add src/App.tsx
 
 REM ── รวม v410 เผื่อยังไม่ได้ push ──

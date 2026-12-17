@@ -73,15 +73,10 @@ export default function OTALayout() {
   if (currentUser && !allowed.includes(currentUser.role)) {
     return <Navigate to="/app" replace />;
   }
-  // ฝ่ายบัญชี: เข้าได้เฉพาะหน้า SO Tracking
+  // ฝ่ายบัญชี: เห็นทุกหน้าของ OTA แบบดูอย่างเดียว (แก้ได้เฉพาะรับเรื่อง/ตีกลับในหน้า SO)
   const isAccounting = currentUser?.role === "Accounting";
-  if (isAccounting && location.pathname !== "/ota/so") {
-    return <Navigate to="/ota/so" replace />;
-  }
-  const isOTAViewer = currentUser?.role === "OTA Viewer";
-  const SO_ITEM = NAV_ITEMS.find((i) => i.to === "/ota/so")!;
-  const vis = (items: NavItem[], primary = false) =>
-    isAccounting ? (primary ? [SO_ITEM] : []) : items;
+  const isOTAViewer = currentUser?.role === "OTA Viewer" || isAccounting;
+  const vis = (items: NavItem[], _primary = false) => items;
 
   return (
     <div className="flex h-screen bg-background text-foreground overflow-hidden">

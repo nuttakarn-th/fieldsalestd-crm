@@ -324,7 +324,8 @@ export default function OTASO() {
                     ) : <span className="text-muted-foreground">-</span>}
                   </td>
                   <td className="px-3 py-2.5">
-                    <input defaultValue={so?.note ?? ""} key={so?.updated_at ?? "n"} disabled={isReadOnly}
+                    <input defaultValue={so?.note ?? ""} key={so?.updated_at ?? "n"}
+                      disabled={isReadOnly || (currentUser?.role === "Accounting" && st !== "confirm" && st !== "received")}
                       onBlur={(e) => saveNote(g.group, e.target.value)}
                       placeholder="เพิ่มหมายเหตุ…"
                       className="w-full text-xs bg-transparent border-b border-transparent hover:border-border focus:border-purple-500 focus:outline-none py-0.5" />

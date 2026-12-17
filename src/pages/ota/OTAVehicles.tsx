@@ -291,7 +291,7 @@ function JoinGroupSettings({ packages }: { packages: { code: string }[] }) {
   } = useOTAStore();
 
   const currentUser = useCurrentUser();
-  const isReadOnly = currentUser?.role === "OTA Viewer";
+  const isReadOnly = currentUser?.role === "OTA Viewer" || currentUser?.role === "Accounting";
   const guardWrite = () => { if (isReadOnly) { toast.error("👁 View Only — ไม่สามารถบันทึกได้"); return true; } return false; };
   const [editId, setEditId]       = useState<string | null>(null);
   const [editName, setEditName]   = useState("");
