@@ -8,7 +8,7 @@
  *   Secondary overlay: Calendar · Packages · Platforms · Content Calendar
  *   Desktop sidebar  : ไม่เปลี่ยน — แสดงทุก item เหมือนเดิม
  */
-import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import {
   ClipboardList, BarChart3, CalendarDays, Package, Settings2,
@@ -69,15 +69,14 @@ export default function OTALayout() {
 
   // ── Role guard ────────────────────────────────────────────────────────────
   const allowed = ["OTA", "OTA Viewer", "Marketing", "Marketing Manager", "Admin", "Accounting"];
+  // ใช้ <Navigate> แทน navigate() — การเรียก navigate() ระหว่าง render ไม่ทำงาน ทำให้หน้าขาว
   if (currentUser && !allowed.includes(currentUser.role)) {
-    navigate("/app", { replace: true });
-    return null;
+    return <Navigate to="/app" replace />;
   }
   // ฝ่ายบัญชี: เข้าได้เฉพาะหน้า SO Tracking
   const isAccounting = currentUser?.role === "Accounting";
   if (isAccounting && location.pathname !== "/ota/so") {
-    navigate("/ota/so", { replace: true });
-    return null;
+    return <Navigate to="/ota/so" replace />;
   }
   const isOTAViewer = currentUser?.role === "OTA Viewer";
   const SO_ITEM = NAV_ITEMS.find((i) => i.to === "/ota/so")!;
@@ -185,7 +184,7 @@ export default function OTALayout() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={() => navigate("/marketing")}
+                  onClick={() => navigate(isAccounting ? "/app" : "/marketing")}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-white/60 hover:bg-white/10 hover:text-white transition-colors"
                 >
                   <Home className="w-4 h-4 shrink-0" />
@@ -274,7 +273,7 @@ export default function OTALayout() {
               {/* กลับ Home — เฉพาะ non-OTA roles และ non-OTA Viewer */}
               {currentUser?.role !== "OTA" && currentUser?.role !== "OTA Viewer" && (
                 <button
-                  onClick={() => { setMoreOpen(false); navigate("/marketing"); }}
+                  onClick={() => { setMoreOpen(false); navigate(isAccounting ? "/app" : "/marketing"); }}
                   className="flex flex-col items-center gap-1.5 px-2 py-3 rounded-xl text-[11px] font-medium bg-white/5 text-white/60 hover:bg-white/10 hover:text-white transition-colors"
                 >
                   <Home className="w-6 h-6" />
