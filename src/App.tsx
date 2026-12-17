@@ -99,6 +99,7 @@ import OTADashboard from "./pages/ota/OTADashboard.tsx";
 import OTACalendar from "./pages/ota/OTACalendar.tsx";
 import OTAPackages from "./pages/ota/OTAPackages.tsx";
 import OTAPlatforms from "./pages/ota/OTAPlatforms.tsx";
+import OTASO from "./pages/ota/OTASO.tsx";
 import OTAVehicles from "./pages/ota/OTAVehicles.tsx";
 import OTAPnL from "./pages/ota/OTAPnL.tsx";
 import OTAContentCalendar from "./pages/ota/OTAContentCalendar.tsx";
@@ -255,6 +256,7 @@ const App = () => (
             <Route path="pnl"         element={<OTAPnL />} />
             <Route path="packages"          element={<OTAPackages />} />
             <Route path="platforms"         element={<OTAPlatforms />} />
+            <Route path="so"                element={<OTASO />} />
             <Route path="content-calendar"  element={<OTAContentCalendar />} />
           </Route>
 

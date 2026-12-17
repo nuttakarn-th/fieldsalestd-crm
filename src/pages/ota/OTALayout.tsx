@@ -13,7 +13,7 @@ import { useState } from "react";
 import {
   ClipboardList, BarChart3, CalendarDays, Package, Settings2,
   ChevronLeft, ChevronRight, LogOut, Bus, TrendingUp, MoreHorizontal, X,
-  LayoutGrid, Home,
+  LayoutGrid, Home, FileCheck2,
 } from "lucide-react";
 import { useCurrentUser, useAuth } from "@/store/authStore";
 import { useOTAStore } from "@/store/otaStore";
@@ -33,6 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "P&L",                               icon: TrendingUp,    to: "/ota/pnl"         },
   { label: "Packages",                          icon: Package,       to: "/ota/packages"    },
   { label: "Platforms",                         icon: Settings2,     to: "/ota/platforms"   },
+  { label: "SO Tracking",       mobileLabel: "SO", icon: FileCheck2, to: "/ota/so"          },
 ];
 
 /** รายการเสริม — แสดงด้านล่าง sidebar คั่นด้วย divider */
@@ -53,6 +54,7 @@ const SECONDARY_NAV: NavItem[] = [
   { label: "Calendar",         mobileLabel: "Calendar", icon: CalendarDays, to: "/ota/calendar"         },
   { label: "Packages",                                  icon: Package,      to: "/ota/packages"         },
   { label: "Platforms",                                 icon: Settings2,    to: "/ota/platforms"        },
+  { label: "SO Tracking",      mobileLabel: "SO",       icon: FileCheck2,   to: "/ota/so"               },
   { label: "Content Calendar", mobileLabel: "Content",  icon: LayoutGrid,   to: "/ota/content-calendar" },
 ];
 

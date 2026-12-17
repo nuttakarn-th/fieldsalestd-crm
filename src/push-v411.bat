@@ -8,6 +8,11 @@ REM ── v411: Workflow + Org Chart ตามเอกสารงานแย
 git add src/pages/MarketingWorkflow.tsx
 git add src/pages/MarketingOrgChart.tsx
 
+REM ── OTA: หน้า SO Tracking ──
+git add src/pages/ota/OTASO.tsx
+git add src/pages/ota/OTALayout.tsx
+git add src/App.tsx
+
 REM ── รวม v410 เผื่อยังไม่ได้ push ──
 git add src/pages/ota/PickupHotelCombobox.tsx
 git add src/pages/ota/OTAOrderEntry.tsx
@@ -18,7 +23,7 @@ git add src/store/serviceStore.ts
 git add src/components/PeriodLastChange.tsx
 git add src/pages/AllService.tsx
 
-git commit -m "feat: v411 - marketing workflow (live + billing tabs) and org chart duties per Dec 2026 role doc"
+git commit -m "feat: v411 - OTA SO tracking page + marketing workflow/org chart per Dec 2026 role doc"
 
 echo.
 echo === Pushing ===
