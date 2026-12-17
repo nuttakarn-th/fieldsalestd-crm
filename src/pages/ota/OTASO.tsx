@@ -57,6 +57,17 @@ export default function OTASO() {
   const isReadOnly = currentUser?.role === "OTA Viewer";
   const guardWrite = () => { if (isReadOnly) { toast.error("👁 View Only — ไม่สามารถบันทึกได้"); return true; } return false; };
 
+  // ผู้มีสิทธิ์ "ส่งบัญชีแล้ว (Confirm)" — อ่านจาก ota_so_approvers (DB trigger บังคับอีกชั้น)
+  const [approvers, setApprovers] = useState<string[]>(["std-024"]);
+  useEffect(() => {
+    supabase?.from("ota_so_approvers").select("user_id").then(({ data }) => {
+      if (data?.length) setApprovers(data.map((r) => (r as { user_id: string }).user_id));
+    });
+  }, []);
+  const canConfirm = !!currentUser && approvers.includes(currentUser.user_id);
+  /** เปลี่ยนเป็น/ออกจาก confirm ได้เฉพาะน้องจิง */
+  const allowed = (from: SOStatus, to: SOStatus) => canConfirm || (from !== "confirm" && to !== "confirm");
+
   const [month, setMonth] = useState(() => ym(new Date()));
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SOStatus | "all">("all");
@@ -121,12 +132,16 @@ export default function OTASO() {
   // ── เปลี่ยนสถานะ ──
   async function setStatus(groupList: string[], to: SOStatus) {
     if (guardWrite() || !supabase || groupList.length === 0) return;
+    if (groupList.some((g) => !allowed(statusOf(g), to))) {
+      toast.error('เฉพาะน้องจิงเท่านั้นที่เปลี่ยนสถานะ "ส่งบัญชีแล้ว" ได้');
+      return;
+    }
     setSaving(true);
     const now = new Date().toISOString();
     const rows = groupList.map((g) => ({ group_number: g, status: to, note: soMap[g]?.note ?? null, updated_by: actor, updated_at: now }));
     const { error } = await supabase.from("ota_so_status").upsert(rows, { onConflict: "group_number" });
     setSaving(false);
-    if (error) { toast.error("บันทึกไม่สำเร็จ: " + error.message); return; }
+    if (error) { toast.error(error.message.replace(/^SO_CONFIRM_\w+:\s*/, "")); return; }
     setSoMap((m) => { const n = { ...m }; rows.forEach((r) => { n[r.group_number] = r as SORow; }); return n; });
     setSelected(new Set());
     toast.success(`${groupList.length} Group → ${STATUS[to].th} (${STATUS[to].en})`);
@@ -199,7 +214,7 @@ export default function OTASO() {
         {selected.size > 0 && (
           <div className="flex items-center gap-2 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg px-3 py-1.5">
             <span className="text-sm font-medium">เลือก {selected.size} Group</span>
-            {ORDER.map((s) => (
+            {ORDER.filter((s) => canConfirm || s !== "confirm").map((s) => (
               <button key={s} disabled={saving} onClick={() => setStatus([...selected], s)}
                 className={cn("text-xs px-2 py-1 rounded-md border font-semibold disabled:opacity-50", STATUS[s].cls)}>
                 → {STATUS[s].th}
@@ -251,10 +266,15 @@ export default function OTASO() {
                   <td className="px-3 py-2.5 text-center text-xs" title={g.orders.join(", ")}>{g.orders.length} / {g.pax}</td>
                   <td className="px-3 py-2.5 text-right text-xs tabular-nums">{g.revenue.toLocaleString()}</td>
                   <td className="px-3 py-2.5">
-                    <select value={st} disabled={isReadOnly || saving}
+                    <select value={st} disabled={isReadOnly || saving || (st === "confirm" && !canConfirm)}
+                      title={st === "confirm" && !canConfirm ? "เฉพาะน้องจิงเปลี่ยนได้" : undefined}
                       onChange={(e) => setStatus([g.group], e.target.value as SOStatus)}
-                      className={cn("text-xs font-semibold rounded-full border px-2 py-1 cursor-pointer focus:outline-none", STATUS[st].cls)}>
-                      {ORDER.map((s) => <option key={s} value={s}>{STATUS[s].th} ({STATUS[s].en})</option>)}
+                      className={cn("text-xs font-semibold rounded-full border px-2 py-1 cursor-pointer focus:outline-none disabled:cursor-not-allowed", STATUS[st].cls)}>
+                      {ORDER.map((s) => (
+                        <option key={s} value={s} disabled={!allowed(st, s)}>
+                          {STATUS[s].th} ({STATUS[s].en}){!allowed(st, s) ? " 🔒" : ""}
+                        </option>
+                      ))}
                     </select>
                   </td>
                   <td className="px-3 py-2.5 text-xs whitespace-nowrap">
@@ -273,11 +293,14 @@ export default function OTASO() {
                   </td>
                   <td className="px-3 py-2.5 whitespace-nowrap">
                     <div className="flex items-center gap-1 justify-end">
-                      {next && !isReadOnly && (
+                      {next && !isReadOnly && allowed(st, next.to) && (
                         <button disabled={saving} onClick={() => setStatus([g.group], next.to)}
                           className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-md bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50">
                           {next.label} <ArrowRight className="w-3 h-3" />
                         </button>
+                      )}
+                      {next && !isReadOnly && !allowed(st, next.to) && (
+                        <span className="text-[11px] text-muted-foreground px-2" title='เฉพาะน้องจิงกด "ส่งบัญชี" ได้'>🔒 รอน้องจิงเซ็น</span>
                       )}
                       <button onClick={() => openHistory(g.group)} title="ประวัติการเปลี่ยนสถานะ"
                         className="p-1.5 rounded-md hover:bg-muted text-muted-foreground"><History className="w-4 h-4" /></button>
