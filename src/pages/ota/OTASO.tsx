@@ -300,7 +300,7 @@ export default function OTASO() {
                         </button>
                       )}
                       {next && !isReadOnly && !allowed(st, next.to) && (
-                        <span className="text-[11px] text-muted-foreground px-2" title='เฉพาะน้องจิงกด "ส่งบัญชี" ได้'>🔒 รอน้องจิงเซ็น</span>
+                        <span className="text-[11px] text-muted-foreground px-2" title='เฉพาะ Nanthaphak กด "ส่งบัญชี" ได้'>🔒 รอ Nanthaphak เซ็นอนุมัติ</span>
                       )}
                       <button onClick={() => openHistory(g.group)} title="ประวัติการเปลี่ยนสถานะ"
                         className="p-1.5 rounded-md hover:bg-muted text-muted-foreground"><History className="w-4 h-4" /></button>
