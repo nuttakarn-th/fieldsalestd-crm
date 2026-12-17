@@ -17,7 +17,7 @@ import AppLayout from "./components/AppLayout";
 import Index from "./pages/Index.tsx";
 import Hub from "./pages/Hub.tsx";
 import Login from "./pages/Login.tsx";
-import { RouteGuard } from "./components/RouteGuard";
+import { RouteGuard, MarketingOnlyGuard } from "./components/RouteGuard";
 import TourPresentation from "./pages/TourPresentation.tsx";
 import ContactInfo from "./pages/ContactInfo.tsx";
 import Customers from "./pages/Customers.tsx";
@@ -198,11 +198,11 @@ const App = () => (
           <Route path="/web-setting" element={<RouteGuard><WebSetting /></RouteGuard>} />
           <Route path="/ads-dashboard" element={<RouteGuard><AdsDashboard /></RouteGuard>} />
           <Route path="/service-stock" element={<RouteGuard><AllServicePage /></RouteGuard>} />
-          <Route path="/marketing-dashboard" element={<RouteGuard><MarketingDashboardPage /></RouteGuard>} />
-          <Route path="/marketing-customers" element={<RouteGuard><CustomersPage /></RouteGuard>} />
-          <Route path="/marketing-campaigns" element={<RouteGuard><CampaignsPage /></RouteGuard>} />
-          <Route path="/marketing-report" element={<RouteGuard><MarketingReportPage /></RouteGuard>} />
-          <Route path="/marketing-contents" element={<RouteGuard><ContentManagementLayout /></RouteGuard>}>
+          <Route path="/marketing-dashboard" element={<RouteGuard><MarketingOnlyGuard><MarketingDashboardPage /></MarketingOnlyGuard></RouteGuard>} />
+          <Route path="/marketing-customers" element={<RouteGuard><MarketingOnlyGuard><CustomersPage /></MarketingOnlyGuard></RouteGuard>} />
+          <Route path="/marketing-campaigns" element={<RouteGuard><MarketingOnlyGuard><CampaignsPage /></MarketingOnlyGuard></RouteGuard>} />
+          <Route path="/marketing-report" element={<RouteGuard><MarketingOnlyGuard><MarketingReportPage /></MarketingOnlyGuard></RouteGuard>} />
+          <Route path="/marketing-contents" element={<RouteGuard><MarketingOnlyGuard><ContentManagementLayout /></MarketingOnlyGuard></RouteGuard>}>
             <Route path="calendar"     element={<ContentCalendar />} />
             <Route path="tour-link"    element={<TourContentLink />} />
             <Route path="assets"       element={<ContentAssetLibrary />} />
@@ -218,7 +218,7 @@ const App = () => (
             <Route path="interest"    element={<AudienceInterestSegment />} />
           </Route>
           {/* ── Marketing Hub Portal (Marketing role dedicated layout) ── */}
-          <Route path="/marketing" element={<RouteGuard><MarketingLayout /></RouteGuard>}>
+          <Route path="/marketing" element={<RouteGuard><MarketingOnlyGuard><MarketingLayout /></MarketingOnlyGuard></RouteGuard>}>
             <Route index element={<MarketingPortal />} />
             <Route path="tasks" element={<MyTasksPage />} />
             {/* Leads */}
