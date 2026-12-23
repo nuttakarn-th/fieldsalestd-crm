@@ -38,14 +38,13 @@ import { useServices } from "@/store/serviceStore";
 import { supabase, SUPABASE_ENABLED } from "@/lib/supabase";
 import { createShortLink, getLinksForPkg, shortUrl, getAllViewCounts, incrementDirectView } from "@/lib/shortLink";
 import { compressImage } from "@/lib/imageCompression";
+import { openPdf, renderPageToCanvas } from "@/lib/pdfjs";
 import { toast } from "sonner";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-const PDFJS_CDN    = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 const PRESET_CONTINENTS = ["เอเชีย", "ยุโรป", "อเมริกา", "โอเชียเนีย", "แอฟริกา", "ตะวันออกกลาง", "ในประเทศ"];
 const PRESET_TOUR_TYPES = ["ครอบครัว", "Premium", "กิน เที่ยว", "Wellness", "ธรรมชาติ", "City Break", "Adventure", "Honeymoon", "บริษัท"];
@@ -65,40 +64,18 @@ const CONTINENT_COLORS: Record<string, { bg: string; text: string; border: strin
 // PDF.js helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function getPdfjsLib(): Promise<any> {
-  const w = window as any;
-  if (w.pdfjsLib) return w.pdfjsLib;
-  return new Promise<any>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = PDFJS_CDN;
-    script.onload = () => {
-      const lib = w.pdfjsLib;
-      if (!lib) { reject(new Error("pdfjsLib not found")); return; }
-      lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-      resolve(lib);
-    };
-    script.onerror = () => reject(new Error("Failed to load PDF.js from CDN"));
-    document.head.appendChild(script);
-  });
-}
+// ใช้ตัวโหลดกลาง @/lib/pdfjs (PDF.js 4.x + cMap/standard fonts — แก้ตัวเลขเพี้ยน)
 
 async function renderPdfToImages(
   url: string,
   onProgress?: (done: number, total: number) => void,
   maxPages?: number
 ): Promise<string[]> {
-  const pdfjsLib = await getPdfjsLib();
-  const pdf      = await pdfjsLib.getDocument({ url, withCredentials: false }).promise;
-  const count    = maxPages ? Math.min(pdf.numPages, maxPages) : pdf.numPages;
+  const pdf   = await openPdf(url);
+  const count = maxPages ? Math.min(pdf.numPages, maxPages) : pdf.numPages;
   const pages: string[] = [];
   for (let i = 1; i <= count; i++) {
-    const page     = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 1.8 });
-    const canvas   = document.createElement("canvas");
-    canvas.width   = viewport.width;
-    canvas.height  = viewport.height;
-    const ctx      = canvas.getContext("2d")!;
-    await page.render({ canvasContext: ctx, viewport }).promise;
+    const { canvas } = await renderPageToCanvas(pdf, i, 1.8);
     pages.push(canvas.toDataURL("image/jpeg", 0.88));
     onProgress?.(i, pdf.numPages);
   }
@@ -110,20 +87,13 @@ async function renderPdfToImagesWithSize(
   url: string,
   onProgress?: (done: number, total: number) => void,
 ): Promise<{ images: string[]; width: number; height: number }> {
-  const pdfjsLib = await getPdfjsLib();
-  const pdf      = await pdfjsLib.getDocument({ url, withCredentials: false }).promise;
+  const pdf = await openPdf(url);
   const images: string[] = [];
   let w = 0, h = 0;
   for (let i = 1; i <= pdf.numPages; i++) {
-    const page     = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 1.8 });
-    const canvas   = document.createElement("canvas");
-    canvas.width   = viewport.width;
-    canvas.height  = viewport.height;
-    if (i === 1) { w = viewport.width; h = viewport.height; }
-    const ctx = canvas.getContext("2d")!;
-    await page.render({ canvasContext: ctx, viewport }).promise;
-    images.push(canvas.toDataURL("image/jpeg", 0.88));
+    const r = await renderPageToCanvas(pdf, i, 1.8);
+    if (i === 1) { w = r.width; h = r.height; }
+    images.push(r.canvas.toDataURL("image/jpeg", 0.88));
     onProgress?.(i, pdf.numPages);
   }
   return { images, width: w, height: h };
