@@ -2550,7 +2550,16 @@ export default function TourPackagePresentation() {
       if (!map[pkg.continent]) map[pkg.continent] = [];
       map[pkg.continent].push(pkg);
     }
-    return map;
+    // เรียงหัวข้อ: ต่างประเทศขึ้นก่อน (ตามลำดับ PRESET_CONTINENTS) → ในประเทศ/ไทย ไว้ท้ายสุด
+    const isDomestic = (c: string) => c === "ในประเทศ" || c === "ไทย";
+    const rank = (c: string) => {
+      if (isDomestic(c)) return 1000;
+      const i = PRESET_CONTINENTS.indexOf(c);
+      return i === -1 ? 500 : i;
+    };
+    return Object.fromEntries(
+      Object.entries(map).sort(([a], [b]) => rank(a) - rank(b))
+    ) as Record<string, TourPackageItem[]>;
   }, [filtered]);
 
   const hasActiveFilter = activeContinents.size + activeTourTypes.size + activeCountries.size > 0 || searchQuery.trim() !== "";

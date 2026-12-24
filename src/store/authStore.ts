@@ -501,12 +501,13 @@ export const useAuth = create<AuthState>()(
             setSupabaseAuthToken(state.jwtToken);
             console.info("[auth] JWT restored from localStorage — RLS active");
           } else {
-            // หมดอายุ → clear (ต้อง login ใหม่)
-            state.jwtToken = null;
-            state.jwtExpiresAt = null;
-            console.info("[auth] JWT expired — cleared (re-login required)");
+            // หมดอายุแล้ว → ขอ JWT ใหม่จาก refresh-jwt (ยอมรับที่หมดอายุไม่เกิน 3 วัน)
+            // ถ้าไม่ได้ → บังคับ login ใหม่ (ไม่ปล่อยให้ทำงานแบบ anon แล้วบันทึกไม่ติดเงียบๆ)
+            console.info("[auth] JWT expired — trying refresh");
+            setTimeout(() => { refreshJwtNow(true); }, 0);
           }
         }
+        startJwtAutoRefresh();
       },
     },
   ),
@@ -587,6 +588,54 @@ export function useActiveOBNames(): string[] {
   return users
     .filter((u) => u.role === "OB Co-ordinator" || u.role === "OB Manager")
     .map((u) => u.full_name);
+}
+
+// ── JWT auto-refresh ────────────────────────────────────────────────────────
+// ปัญหาเดิม: JWT อายุ 8 ชม. หมดแล้วหน้าเว็บยังดูเหมือน login อยู่ → ทุกการบันทึกกลายเป็น anon
+//   (บันทึกไม่ติด เช่น Banner หน้าโปรแกรมทัวร์ / ประวัติขึ้น "ไม่ทราบ (ไม่ได้ล็อกอิน)")
+// แก้: ต่ออายุอัตโนมัติเมื่อเหลือ < 1 ชม. (เช็คทุก 10 นาที + ตอนกลับมาที่แท็บ)
+//      ถ้าต่ออายุไม่ได้และหมดอายุแล้ว → logout ให้ login ใหม่
+// ใช้ var (ไม่ใช่ let) — persist rehydrate รันระหว่าง create() ก่อนถึงบรรทัดนี้ ถ้าเป็น let จะติด TDZ
+// eslint-disable-next-line no-var
+var refreshing: Promise<boolean> | null = null;
+
+export function refreshJwtNow(forceLogoutOnFail = false): Promise<boolean> {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    const s = useAuth.getState();
+    if (!s.currentUserId || !s.jwtToken || !SUPABASE_ENABLED || !supabase) return false;
+    try {
+      const { data, error } = await supabase.functions.invoke("refresh-jwt", { body: { token: s.jwtToken } });
+      if (error || !data?.access_token) throw error ?? new Error("no token");
+      setSupabaseAuthToken(data.access_token);
+      useAuth.setState({ jwtToken: data.access_token, jwtExpiresAt: data.expires_at ?? null });
+      console.info("[auth] JWT refreshed");
+      return true;
+    } catch (e) {
+      console.warn("[auth] JWT refresh failed:", e);
+      const exp = useAuth.getState().jwtExpiresAt ?? 0;
+      if (forceLogoutOnFail || exp <= Math.floor(Date.now() / 1000)) {
+        toast.error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+        useAuth.getState().logout();
+      }
+      return false;
+    }
+  })().finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+// eslint-disable-next-line no-var
+var autoRefreshStarted: boolean | undefined;
+function startJwtAutoRefresh() {
+  if (autoRefreshStarted || typeof window === "undefined") return;
+  autoRefreshStarted = true;
+  const check = () => {
+    const { jwtExpiresAt, currentUserId } = useAuth.getState();
+    if (!currentUserId || !jwtExpiresAt) return;
+    if (jwtExpiresAt - Math.floor(Date.now() / 1000) < 60 * 60) refreshJwtNow();
+  };
+  setInterval(check, 10 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
 }
 
 /** Hook: คืนจำนวนวินาทีที่เหลือก่อน JWT หมดอายุ (null = ไม่ได้ login) */

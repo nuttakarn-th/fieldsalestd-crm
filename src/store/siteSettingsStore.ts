@@ -356,11 +356,20 @@ export const useSiteSettings = create<State>()(persist((set, get) => ({
   saveToSupabase: async () => {
     if (!SUPABASE_ENABLED || !supabase) return;
     try {
-      const payload = snapshot(get());
-      const { error } = await supabase
+      const save = () => supabase!
         .from("site_settings")
-        .upsert({ id: "default", payload }, { onConflict: "id" });
-      if (error) console.error("[supabase] save site settings ล้มเหลว:", error);
+        .upsert({ id: "default", payload: snapshot(get()) }, { onConflict: "id" });
+      let { error } = await save();
+      if (error) {
+        // ส่วนใหญ่เกิดจาก JWT หมดอายุ (401) → ต่ออายุแล้วลองใหม่ 1 ครั้ง
+        const { refreshJwtNow } = await import("@/store/authStore");
+        if (await refreshJwtNow()) ({ error } = await save());
+      }
+      if (error) {
+        console.error("[supabase] save site settings ล้มเหลว:", error);
+        const { toast } = await import("sonner");
+        toast.error("บันทึกการตั้งค่าไม่สำเร็จ — กรุณาออกจากระบบแล้วเข้าใหม่ แล้วลองอีกครั้ง");
+      }
     } catch (e) {
       // eslint-disable-next-line no-console
       console.error("[supabase] save site settings ล้มเหลว:", e);
