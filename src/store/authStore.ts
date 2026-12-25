@@ -630,10 +630,18 @@ function startJwtAutoRefresh() {
   if (autoRefreshStarted || typeof window === "undefined") return;
   autoRefreshStarted = true;
   const check = () => {
-    const { jwtExpiresAt, currentUserId } = useAuth.getState();
-    if (!currentUserId || !jwtExpiresAt) return;
+    const { jwtExpiresAt, jwtToken, currentUserId } = useAuth.getState();
+    if (!currentUserId || !SUPABASE_ENABLED) return;
+    // ล็อกอินค้างอยู่แต่ไม่มี JWT เลย (เคยถูกล้างตอนหมดอายุ / ล็อกอินจากโค้ดเก่า)
+    // → ระบบมองเป็นคนนอก บันทึกบางอย่างไม่ติดเงียบๆ → บังคับให้ล็อกอินใหม่
+    if (!jwtToken || !jwtExpiresAt) {
+      toast.error("กรุณาเข้าสู่ระบบใหม่อีกครั้ง เพื่อให้บันทึกข้อมูลได้ครบ");
+      useAuth.getState().logout();
+      return;
+    }
     if (jwtExpiresAt - Math.floor(Date.now() / 1000) < 60 * 60) refreshJwtNow();
   };
+  setTimeout(check, 3000);
   setInterval(check, 10 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
 }
