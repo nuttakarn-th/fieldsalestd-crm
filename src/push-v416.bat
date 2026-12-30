@@ -8,7 +8,7 @@ REM ── v416: OTA Dashboard แท็บ "เทียบปี" (2026-2030, 
 git add src/pages/ota/OTAYearCompare.tsx
 git add src/pages/ota/OTADashboard.tsx
 
-git commit -m "feat: v416 - OTA dashboard year comparison tab (2026-2030, full year or month range)"
+git commit -m "feat: v416 - OTA year comparison v2 (matched-range default, hide misleading %, 3-zone filter layout)"
 
 echo.
 echo === Pushing ===
