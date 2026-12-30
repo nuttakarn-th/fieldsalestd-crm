@@ -9,6 +9,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { supabase, SUPABASE_ENABLED } from "@/lib/supabase";
 import { toast } from "sonner";
+import { fetchAllRows } from "@/lib/fetchAll";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -371,10 +372,15 @@ export const useOTAStore = create<OTAState>()(
         }
 
         // Orders — Supabase is the single source of truth; always pull fresh
-        const { data: ordData, error: ordErr } = await supabase
-          .from("ota_orders")
-          .select("*")
-          .order("usage_date", { ascending: false });
+        // ดึงครบทุกแถว (Supabase ส่งได้ครั้งละ 1,000 — เดิมข้อมูลเก่าเกิน 1,000 แถวหายจากหน้าเว็บ)
+        // order ด้วย id ด้วยเพื่อให้แบ่งหน้าแน่นอน ไม่ซ้ำ/ไม่ตกหล่น
+        const { data: ordData, error: ordErr } = await fetchAllRows(
+          supabase
+            .from("ota_orders")
+            .select("*")
+            .order("usage_date", { ascending: false })
+            .order("id", { ascending: true })
+        );
 
         if (ordErr) {
           console.error("[ota] load orders error:", ordErr);
@@ -894,10 +900,13 @@ export const useOTAStore = create<OTAState>()(
           }
 
           // Reload from DB เพื่อให้ state sync
-          const { data } = await supabase
-            .from("ota_orders")
-            .select("*")
-            .order("usage_date", { ascending: false });
+          const { data } = await fetchAllRows(
+            supabase
+              .from("ota_orders")
+              .select("*")
+              .order("usage_date", { ascending: false })
+              .order("id", { ascending: true })
+          );
           if (data) set({ orders: data.map(rowToOrder) });
 
         } else {

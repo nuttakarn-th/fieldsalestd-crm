@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { supabase, SUPABASE_ENABLED } from "@/lib/supabase";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { toast } from "sonner";
 
 // ── ป้องกัน Race condition: customer FK ยังไม่ commit ก่อน lead insert ──
@@ -914,10 +915,11 @@ export const useCRM = create<CRMState>()(
   loadCustomersFromSupabase: async () => {
     if (!SUPABASE_ENABLED || !supabase) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await fetchAllRows(supabase
         .from("customers")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .order("customer_id", { ascending: true }));
       if (error) throw error;
       if (data && data.length > 0) {
         // eslint-disable-next-line no-console
@@ -987,7 +989,8 @@ export const useCRM = create<CRMState>()(
         "first_contact_date,created_by,channel,transferred_to,transferred_from,transferred_at," +
         "transfer_logs,created_at";
 
-      const custQ = supabase.from("customers").select(custSelect).order("created_at", { ascending: false }).limit(2000);
+      // ไม่ใส่ .limit — ใช้ fetchAllRows แบ่งรอบละ 1,000 ด้านล่าง (Supabase ส่งได้ครั้งละ 1,000)
+      const custQ = supabase.from("customers").select(custSelect).order("created_at", { ascending: false }).order("customer_id", { ascending: true });
       const leadsSelect =
         "lead_id,customer_id,assigned_to,bu_type,lead_category,scope,program,tour_id,period_id," +
         "pax_count,travel_month,tour_type,budget_range,urgency,next_followup_date,status," +
@@ -995,7 +998,7 @@ export const useCRM = create<CRMState>()(
         "followup_logs,created_at,updated_at,fb_name,tiktok_username,skip_quota,department," +
         "room_type,room_partner,food_pref,discount,deposit_amount,deposit_date," +
         "balance_due_date,passport_name,emergency_contact,special_requests";
-      const leadsQ = supabase.from("leads").select(leadsSelect).order("created_at", { ascending: false }).limit(2000);
+      const leadsQ = supabase.from("leads").select(leadsSelect).order("created_at", { ascending: false }).order("lead_id", { ascending: true });
       const routesQ = supabase
         .from("route_plans")
         .select("*, route_stops (*)")
@@ -1056,8 +1059,8 @@ export const useCRM = create<CRMState>()(
       // ── โหลด 2 รอบ: critical data ก่อน → secondary ตาม ────────────────────
       // รอบ 1 (critical): customers + leads + targets → Dashboard แสดงเลยทันที
       const [customers, leads, targets] = await Promise.all([
-        custFiltered,
-        leadsFiltered,
+        fetchAllRows(custFiltered),
+        fetchAllRows(leadsFiltered),
         supabase.from("monthly_targets").select("*"),
       ]);
 

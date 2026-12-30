@@ -4,6 +4,7 @@ import { supabase, SUPABASE_ENABLED } from "@/lib/supabase";
 import { logActivity } from "@/lib/activityLog";
 import { toast } from "sonner";
 import { useAuth } from "@/store/authStore";
+import { fetchAllRows } from "@/lib/fetchAll";
 
 /** ชื่อผู้ใช้ที่ล็อกอินอยู่ — ใช้เป็น updated_by เมื่อ caller ไม่ได้ส่งมา */
 function currentActorName(): string | undefined {
@@ -854,19 +855,22 @@ export const useServices = create<ServiceState>()(
         if (!SUPABASE_ENABLED || !supabase) return { fixed: 0, unchanged: 0, errors: [] };
 
         // 1. ดึง leads จองแล้ว ทั้งหมด (tour_id + period_id + pax_count)
-        const { data: leadRows } = await supabase
+        // ดึงครบทุกแถว (fetchAllRows) — ถ้าเกิน 1,000 แถวแล้วนับไม่ครบ quota จะคำนวณผิด
+        const { data: leadRows } = await fetchAllRows<{ tour_id: string; period_id: string; pax_count: number }>(supabase
           .from("leads")
           .select("tour_id, period_id, pax_count")
           .eq("status", "จองแล้ว")
-          .not("period_id", "is", null);
+          .not("period_id", "is", null)
+          .order("lead_id", { ascending: true }));
 
         // 2. ดึง anonymous bookings (lead_id IS NULL, active)
-        const { data: bookingRows } = await supabase
+        const { data: bookingRows } = await fetchAllRows<{ tour_id: string; period_id: string; seats: number }>(supabase
           .from("bookings")
           .select("tour_id, period_id, seats")
           .eq("status", "active")
           .is("lead_id", null)
-          .not("period_id", "is", null);
+          .not("period_id", "is", null)
+          .order("id", { ascending: true }));
 
         // 3. รวมยอดจอง: map key = "tourId:periodId"
         const bookedMap = new Map<string, number>();
