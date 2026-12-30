@@ -14,6 +14,7 @@ import {
   DollarSign, BarChart3, FileDown,
 } from "lucide-react";
 import { downloadOTAReport } from "./OTAReportGenerator";
+import OTAYearCompare from "./OTAYearCompare";
 
 const COLORS = ["#7c3aed", "#db2777", "#a78bfa", "#f9a8d4", "#60a5fa", "#34d399", "#fb923c", "#fbbf24"];
 const GUIDE_COLORS: Record<string, string> = {
@@ -27,7 +28,7 @@ const today = new Date();
 const fmtB = (n: number) => `฿${n.toLocaleString("th-TH", { minimumFractionDigits: 2 })}`;
 const fmtBK = (n: number) => `฿${(n / 1000).toFixed(1)}k`;
 
-type Tab = "overview" | "revenue" | "operations" | "markets";
+type Tab = "overview" | "revenue" | "operations" | "markets" | "compare";
 
 function KPICard({
   icon: Icon, label, value, color, sub, sub2, badge,
@@ -1013,12 +1014,13 @@ export default function OTADashboard() {
       </div>
 
       {/* ── Tab bar — full-width segmented control ────────────────────────────── */}
-      <div className="grid grid-cols-4 bg-muted rounded-xl p-1 gap-1">
+      <div className="grid grid-cols-5 bg-muted rounded-xl p-1 gap-1">
         {([
           { key: "overview",    emoji: "📊", label: "Overview"  },
           { key: "revenue",     emoji: "💰", label: "Revenue"   },
           { key: "operations",  emoji: "⚙️", label: "Ops"       },
           { key: "markets",     emoji: "🌏", label: "Markets"   },
+          { key: "compare",     emoji: "📅", label: "เทียบปี"    },
         ] as { key: Tab; emoji: string; label: string }[]).map((t) => (
           <button
             key={t.key}
@@ -1035,6 +1037,9 @@ export default function OTADashboard() {
         ))}
       </div>
 
+
+      {/* ── Tab: เทียบปี ──────────────────────────────────────────────────────── */}
+      {tab === "compare" && <OTAYearCompare orders={orders} dateField={dateField} />}
 
       {/* ── Tab: Overview ─────────────────────────────────────────────────────── */}
       {tab === "overview" && (
